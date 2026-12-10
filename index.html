@@ -1843,22 +1843,35 @@
     // =========================================================
     // OBCHODY A PODNIKY Z OPENSTREETMAP (čtvercové, zadní vrstva)
     // =========================================================
+    const SHOP_MIN_ZOOM = 13.2; // Zobrazí se jen když jsou na mapě vidět menší ulice
     let shopsEnabled = true;
+    let shopsVisibleOnMap = false;
     let shopMarkers = [];
     const loadedShopIds = new Set();
     let shopFetchTimer = null;
+
+    function updateShopsVisibility() {
+      const shouldShow = shopsEnabled && map.getZoom() >= SHOP_MIN_ZOOM;
+      if (shouldShow === shopsVisibleOnMap) return;
+      shopsVisibleOnMap = shouldShow;
+      if (shouldShow) {
+        shopMarkers.forEach(m => m.addTo(map));
+      } else {
+        shopMarkers.forEach(m => m.remove());
+      }
+    }
 
     function toggleShops() {
       shopsEnabled = !shopsEnabled;
       const btn = document.getElementById('toggleShopsBtn');
       if (shopsEnabled) {
         btn.classList.add('shop-on');
-        shopMarkers.forEach(m => m.addTo(map));
+        updateShopsVisibility();
         scheduleShopFetch();
         showStatus('🏪 Obchody zapnuty', false, 2000);
       } else {
         btn.classList.remove('shop-on');
-        shopMarkers.forEach(m => m.remove());
+        updateShopsVisibility();
         showStatus('🏪 Obchody skryty', false, 2000);
       }
     }
@@ -1955,9 +1968,9 @@
     }
 
     async function fetchShopsInView() {
+      updateShopsVisibility();
       if (!shopsEnabled) return;
-      if (map.getZoom() < 12) {
-        if (!pickingHomeMode && !navState.active) showStatus('🔍 Přibliž mapu pro zobrazení obchodů', false, 2500);
+      if (map.getZoom() < SHOP_MIN_ZOOM) {
         return;
       }
 
@@ -1974,6 +1987,8 @@
       }
 
       let addedCount = 0;
+      const canShowNow = shopsEnabled && map.getZoom() >= SHOP_MIN_ZOOM;
+
       (data.elements || []).forEach(el => {
         const uid = `${el.type}_${el.id}`;
         if (loadedShopIds.has(uid)) return;
@@ -2003,12 +2018,14 @@
 
         const marker = new maplibregl.Marker({ element: elDiv, anchor: 'center' })
           .setLngLat([lng, lat]);
-        if (shopsEnabled) marker.addTo(map);
+        if (canShowNow) marker.addTo(map);
         shopMarkers.push(marker);
       });
 
+      shopsVisibleOnMap = canShowNow;
+
       if (!pickingHomeMode && !navState.active) {
-        if (addedCount > 0) {
+        if (addedCount > 0 && canShowNow) {
           showStatus(`🏪 Načteno ${addedCount} obchodů`, false, 2200);
         } else {
           hideStatus();
@@ -2021,6 +2038,7 @@
       shopFetchTimer = setTimeout(fetchShopsInView, 550);
     }
 
+    map.on('zoom', updateShopsVisibility);
     map.on('moveend', scheduleShopFetch);
     scheduleShopFetch();
 
