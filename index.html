@@ -3,310 +3,391 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta name="theme-color" content="#0d111a" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Mapové úkoly</title>
+  <title>Mapové úkoly – Vice UI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
-      --primary: #2563eb;
-      --bg: #ffffff;
-      --surface: #f3f4f6;
-      --text: #111827;
-      --muted: #6b7280;
+      --gta-pink: #e879f9;
+      --gta-pink-strong: #ec4899;
+      --gta-dark: rgba(12, 16, 26, 0.88);
+      --text: #ffffff;
+      --muted: #94a3b8;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-    body, html { height: 100%; width: 100%; overflow: hidden; background: #e5e7eb; color: var(--text); }
-    #map { height: 100%; width: 100%; z-index: 1; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    body, html { height: 100%; width: 100%; overflow: hidden; background: #3693b8; color: var(--text); }
+    #map { height: 100%; width: 100%; z-index: 1; background: #3693b8; }
 
-    /* Horní plovoucí pilulka */
-    .top-pill {
-      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 1000;
-      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px);
-      padding: 10px 14px; border-radius: 18px;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.12);
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .top-pill-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
-    .top-pill-hint { font-size: 12px; color: var(--muted); }
-    .top-pill-hint.error { color: #dc2626; font-weight: 600; }
-    .top-right { display: flex; align-items: center; gap: 8px; }
-    .badge { background: var(--primary); color: white; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 99px; }
-
-    /* Tlačítko profilu v horní liště */
-    .profile-btn {
-      width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--primary);
-      background: var(--surface); overflow: hidden; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; font-size: 18px; padding: 0;
-    }
-    .profile-btn img { width: 100%; height: 100%; object-fit: cover; }
-
-    /* Režim výběru domova na mapě */
-    .pick-banner {
-      display: none; position: fixed; top: 82px; left: 14px; right: 14px; z-index: 1000;
-      background: #111827; color: white; padding: 12px 16px; border-radius: 14px;
-      box-shadow: 0 4px 16px rgba(0,0,0,0.25); font-size: 13px;
-      align-items: center; justify-content: space-between;
-    }
-    .pick-banner.active { display: flex; }
-    .pick-banner button {
-      background: rgba(255,255,255,0.2); border: none; color: white;
-      padding: 6px 10px; border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer;
+    /* Barevné přeladění dlaždic mapy do palety GTA 6 */
+    .gta-map-tiles {
+      filter: sepia(0.28) saturate(1.75) hue-rotate(162deg) brightness(0.96) contrast(1.08);
     }
 
-    /* Plovoucí tlačítka vpravo dole */
-    .fab-group {
-      position: fixed; right: 16px; bottom: 28px; z-index: 1000;
-      display: flex; flex-direction: column; gap: 12px;
+    /* Horní herní HUD lišta z GTA 6 */
+    .gta-topbar {
+      position: fixed; top: 0; left: 0; right: 0; height: 48px; z-index: 1000;
+      background: linear-gradient(180deg, rgba(10, 14, 24, 0.92) 0%, rgba(10, 14, 24, 0.78) 100%);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 12px;
     }
-    .fab {
-      width: 52px; height: 52px; border-radius: 16px; border: none;
-      background: var(--bg); color: var(--text);
-      box-shadow: 0 4px 16px rgba(0,0,0,0.18);
-      font-size: 22px; display: flex; align-items: center; justify-content: center;
-      cursor: pointer; transition: transform 0.1s;
+    .gta-clock {
+      font-family: 'Oswald', sans-serif; font-size: 14px; font-weight: 600;
+      color: #e2e8f0; letter-spacing: 0.5px; min-width: 52px;
     }
-    .fab:active { transform: scale(0.94); }
-    .fab-primary { background: var(--primary); color: white; }
+    .gta-tabs { display: flex; align-items: center; gap: 14px; }
+    .gta-shoulder {
+      background: #e2e8f0; color: #0f172a; font-family: 'Oswald', sans-serif;
+      font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 3px;
+    }
+    .gta-tab {
+      font-family: 'Oswald', sans-serif; font-size: 15px; font-weight: 700;
+      letter-spacing: 1px; text-transform: uppercase; color: #cbd5e1;
+      background: none; border: none; cursor: pointer; padding: 4px 2px;
+      position: relative;
+    }
+    .gta-tab.active { color: var(--gta-pink); }
+    .gta-tab.active::after {
+      content: ''; position: absolute; left: 0; right: 0; bottom: -8px; height: 2px;
+      background: var(--gta-pink);
+    }
+    .gta-profile-trigger {
+      display: flex; align-items: center; gap: 6px; cursor: pointer;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
+      padding: 3px 8px 3px 4px; border-radius: 3px; color: white;
+    }
+    .gta-mini-avatar {
+      width: 26px; height: 26px; border: 1.5px solid var(--gta-pink);
+      background: #1e293b; overflow: hidden; display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+    }
+    .gta-mini-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .gta-mini-name {
+      font-family: 'Oswald', sans-serif; font-size: 13px; letter-spacing: 0.5px;
+      text-transform: uppercase; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
 
-    /* Avatar uživatele na mapě */
-    .map-avatar {
-      width: 46px; height: 46px; border-radius: 50%;
-      border: 3px solid #2563eb; background: #ffffff;
-      box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.28), 0 4px 12px rgba(0,0,0,0.4);
-      overflow: hidden; display: flex; align-items: center; justify-content: center;
-      font-size: 22px;
+    /* Levý postranní panel filtrů ikon */
+    .gta-legend-bar {
+      position: fixed; top: 62px; left: 10px; z-index: 1000;
+      background: var(--gta-dark); backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 2px; padding: 4px;
+      display: flex; flex-direction: column; gap: 4px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
     }
-    .map-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .legend-item {
+      width: 34px; height: 34px; border: none; background: transparent;
+      color: #cbd5e1; border-radius: 2px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
+    }
+    .legend-item.active { background: #ffffff; color: #0f172a; }
+    .legend-item.shop-on { background: rgba(56, 189, 248, 0.22); border: 1px solid #38bdf8; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 2px; border: 1.5px solid #000; }
 
-    /* Ikona domova na mapě */
-    .map-home {
-      width: 38px; height: 38px; border-radius: 50%;
-      background: #111827; border: 3px solid #ffffff;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.35);
-      display: flex; align-items: center; justify-content: center; font-size: 18px;
+    /* Stavový proužek nahoře */
+    .gta-status-toast {
+      position: fixed; top: 56px; left: 56px; right: 12px; z-index: 999;
+      pointer-events: none; display: flex; justify-content: center;
+    }
+    .gta-status-pill {
+      background: rgba(10, 14, 24, 0.85); color: #e2e8f0;
+      font-size: 12px; padding: 5px 12px; border-radius: 2px;
+      border-left: 3px solid var(--gta-pink);
+      pointer-events: auto; display: flex; align-items: center; gap: 8px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    }
+    .gta-status-pill.hidden { display: none; }
+    .gta-status-pill button {
+      background: rgba(255,255,255,0.18); border: none; color: white;
+      padding: 2px 7px; font-size: 11px; font-weight: 700; cursor: pointer;
     }
 
-    /* Bottom Sheet */
+    /* Pravý dolní roh – herní ovládací prvky */
+    .gta-controls {
+      position: fixed; right: 12px; bottom: 20px; z-index: 1000;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 7px;
+    }
+    .gta-ctrl-btn {
+      background: none; border: none; cursor: pointer;
+      display: flex; align-items: center; gap: 8px; padding: 3px 4px;
+    }
+    .gta-ctrl-btn:active { transform: scale(0.96); }
+    .gta-ctrl-label {
+      font-family: 'Oswald', sans-serif; font-size: 14px; font-weight: 700;
+      letter-spacing: 0.8px; text-transform: uppercase; color: #ffffff;
+      text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 2px 4px rgba(0,0,0,0.8);
+    }
+    .gta-ctrl-key {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: #ffffff; color: #0f172a;
+      font-family: 'Oswald', sans-serif; font-size: 12px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.65);
+    }
+
+    /* Herní blip úkolu */
+    .gta-blip {
+      width: 28px; height: 28px; border-radius: 4px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1.5px #000000, 0 4px 10px rgba(0,0,0,0.65);
+      display: flex; align-items: center; justify-content: center;
+      color: #ffffff; font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 14px;
+    }
+
+    /* Ikona obchodu / podniku na mapě (GTA POI blip) */
+    .gta-poi-blip {
+      width: 24px; height: 24px; border-radius: 4px;
+      border: 1.5px solid #ffffff;
+      box-shadow: 0 0 0 1.5px #000000, 0 2px 6px rgba(0,0,0,0.55);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 12px;
+      line-height: 1;
+    }
+
+    /* Hráčův ukazatel na mapě */
+    .gta-player-wrap {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 0 0 2px #000000, 0 0 14px rgba(232, 121, 249, 0.7);
+      overflow: hidden; background: #0f172a;
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
+    }
+    .gta-player-wrap img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Ikona domova */
+    .gta-home-blip {
+      width: 30px; height: 30px; border-radius: 4px;
+      background: #16a34a; border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1.5px #000000, 0 4px 10px rgba(0,0,0,0.6);
+      display: flex; align-items: center; justify-content: center; font-size: 15px;
+    }
+
+    /* Překryvy a panely */
     .overlay {
       display: none; position: fixed; inset: 0; z-index: 2000;
-      background: rgba(0,0,0,0.45); backdrop-filter: blur(2px);
+      background: rgba(0, 0, 0, 0.35);
       align-items: flex-end; justify-content: center;
     }
     .overlay.open { display: flex; }
     .sheet {
-      background: var(--bg); width: 100%; max-width: 500px;
-      border-radius: 24px 24px 0 0; padding: 12px 20px 28px;
-      box-shadow: 0 -8px 30px rgba(0,0,0,0.22);
-      animation: slideUp 0.22s ease-out;
+      background: rgba(10, 15, 28, 0.94);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-top: 3px solid var(--gta-pink);
+      width: 100%; max-width: 500px;
+      border-radius: 4px 4px 0 0; padding: 14px 20px 28px;
+      color: #ffffff;
+      box-shadow: 0 -10px 35px rgba(0,0,0,0.7);
+      animation: slideUp 0.2s ease-out;
       max-height: 85vh; overflow-y: auto;
     }
     @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-    .handle { width: 40px; height: 4px; background: #d1d5db; border-radius: 99px; margin: 0 auto 16px; }
-    .sheet h3 { font-size: 18px; margin-bottom: 14px; }
+    .handle { width: 38px; height: 3px; background: rgba(255,255,255,0.25); margin: 0 auto 14px; }
+    .sheet h3 {
+      font-family: 'Oswald', sans-serif; font-size: 22px; text-transform: uppercase;
+      letter-spacing: 0.8px; margin-bottom: 14px; color: #ffffff;
+    }
 
-    /* Herní karta detailu úkolu (styl z předlohy) */
+    /* Herní GTA 6 karta detailu úkolu / obchodu */
     .mission-overlay {
-      align-items: center;
-      padding: 16px;
+      align-items: center; padding: 16px; background: rgba(0, 0, 0, 0.15);
     }
     .mission-card {
-      width: 100%;
-      max-width: 420px;
-      background: linear-gradient(165deg, #0c1528 0%, #070d19 100%);
-      border-top: 4px solid #ec4899;
-      border-radius: 4px;
-      padding: 18px 20px 20px;
+      width: 100%; max-width: 410px;
+      background: rgba(6, 14, 30, 0.86);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border-top: 3px solid #ec4899;
+      border-radius: 2px;
+      padding: 16px 18px 18px;
       color: #ffffff;
-      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
-      animation: popCard 0.2s ease-out;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+      animation: popCard 0.18s ease-out;
     }
-    @keyframes popCard { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-    .mission-header {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      margin-bottom: 14px;
-    }
+    @keyframes popCard { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .mission-header { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
     .mission-avatar {
-      width: 52px;
-      height: 52px;
-      border: 2.5px solid #ec4899;
-      background: #1e293b;
-      flex-shrink: 0;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 28px;
+      width: 48px; height: 48px;
+      border: 2px solid #ec4899;
+      background: rgba(30, 41, 59, 0.9);
+      flex-shrink: 0; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; font-size: 26px;
     }
-    .mission-avatar img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
+    .mission-avatar img { width: 100%; height: 100%; object-fit: cover; }
     .mission-title {
-      font-size: 24px;
-      font-weight: 900;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      line-height: 1.1;
-      color: #ffffff;
-      word-break: break-word;
+      font-family: 'Oswald', sans-serif; font-size: 30px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.6px; line-height: 1.05;
+      color: #ffffff; word-break: break-word;
     }
     .mission-appreciate {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 16px;
-      font-weight: 500;
-      color: #e2e8f0;
-      margin-bottom: 14px;
+      display: flex; align-items: center; gap: 8px;
+      font-size: 16px; font-weight: 400; color: #e2e8f0; margin-bottom: 12px;
     }
-    .mission-heart {
-      color: #ec4899;
-      font-weight: 800;
-      font-size: 17px;
-      letter-spacing: 1px;
-    }
+    .mission-heart { color: #ec4899; font-weight: 800; font-size: 17px; }
     .mission-desc {
-      font-size: 17px;
-      line-height: 1.45;
-      color: #f8fafc;
-      margin-bottom: 20px;
-      white-space: pre-wrap;
+      font-size: 16px; line-height: 1.4; color: #f8fafc;
+      margin-bottom: 18px; white-space: pre-wrap;
     }
-    .mission-actions {
-      display: flex;
-      gap: 10px;
-    }
+    .mission-actions { display: flex; gap: 10px; }
     .mission-btn-done {
-      flex: 2;
-      padding: 12px;
-      border: none;
-      border-radius: 4px;
-      background: #16a34a;
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 14px;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      cursor: pointer;
+      flex: 2; padding: 11px; border: none; border-radius: 2px;
+      background: rgba(22, 163, 74, 0.92); color: #ffffff;
+      font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 15px;
+      letter-spacing: 0.8px; text-transform: uppercase; cursor: pointer;
     }
     .mission-btn-close {
-      flex: 1;
-      padding: 12px;
-      border: 1px solid rgba(255,255,255,0.2);
-      border-radius: 4px;
-      background: rgba(255,255,255,0.08);
-      color: #cbd5e1;
-      font-weight: 700;
-      font-size: 14px;
-      text-transform: uppercase;
-      cursor: pointer;
+      flex: 1; padding: 11px; border: 1px solid rgba(255,255,255,0.22); border-radius: 2px;
+      background: rgba(255,255,255,0.08); color: #e2e8f0;
+      font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 15px;
+      letter-spacing: 0.8px; text-transform: uppercase; cursor: pointer;
     }
 
-    /* Formulářové prvky */
+    /* Formuláře */
     .field { margin-bottom: 14px; }
-    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
-    input[type="text"], textarea {
-      width: 100%; padding: 13px 14px; border: 1.5px solid #e5e7eb; background: var(--surface);
-      border-radius: 12px; font-size: 16px; outline: none; transition: border-color 0.15s;
+    .field label {
+      display: block; font-family: 'Oswald', sans-serif; font-size: 12px;
+      font-weight: 600; color: var(--muted); margin-bottom: 6px;
+      text-transform: uppercase; letter-spacing: 0.8px;
     }
-    input[type="text"]:focus, textarea:focus { border-color: var(--primary); background: #fff; }
+    input[type="text"], textarea {
+      width: 100%; padding: 12px 14px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(255,255,255,0.07); color: #ffffff;
+      border-radius: 3px; font-size: 15px; outline: none;
+    }
+    input[type="text"]:focus, textarea:focus {
+      border-color: var(--gta-pink); background: rgba(255,255,255,0.11);
+    }
 
-    /* Úprava profilovky v menu */
+    .color-row { display: flex; gap: 8px; }
+    .color-chip {
+      flex: 1; padding: 10px 8px; border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.06); color: #e2e8f0;
+      font-family: 'Oswald', sans-serif; font-size: 13px; letter-spacing: 0.5px; text-transform: uppercase;
+      display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+    }
+    .color-chip.active { border-color: #ffffff; background: rgba(255,255,255,0.18); color: #ffffff; }
+    .dot { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
     .avatar-editor {
       display: flex; align-items: center; gap: 16px; margin-bottom: 16px;
-      background: var(--surface); padding: 12px; border-radius: 16px;
+      background: rgba(255,255,255,0.06); padding: 12px; border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.1);
     }
     .avatar-preview {
-      width: 68px; height: 68px; border-radius: 50%; border: 3px solid var(--primary);
-      background: white; overflow: hidden; flex-shrink: 0;
-      display: flex; align-items: center; justify-content: center; font-size: 32px;
+      width: 64px; height: 64px; border: 2px solid var(--gta-pink);
+      background: #1e293b; overflow: hidden; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 30px;
     }
     .avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
     .avatar-actions { display: flex; flex-direction: column; gap: 8px; flex: 1; }
     .upload-label {
-      display: inline-block; text-align: center; background: var(--primary); color: white;
-      padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+      display: inline-block; text-align: center; background: var(--gta-pink-strong); color: white;
+      padding: 8px 12px; border-radius: 2px; font-family: 'Oswald', sans-serif;
+      font-size: 13px; letter-spacing: 0.6px; text-transform: uppercase; cursor: pointer;
     }
     .preset-row { display: flex; gap: 6px; }
     .preset-btn {
-      flex: 1; padding: 6px; border: 1px solid #d1d5db; background: white;
-      border-radius: 8px; font-size: 16px; cursor: pointer;
+      flex: 1; padding: 6px; border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08); border-radius: 2px; font-size: 16px; cursor: pointer;
     }
 
-    /* Sekce domova v profilu */
     .home-box {
-      background: var(--surface); padding: 12px; border-radius: 14px;
-      display: flex; flex-direction: column; gap: 8px;
+      background: rgba(255,255,255,0.06); padding: 12px; border-radius: 3px;
+      border: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 8px;
     }
-    .home-status { font-size: 13px; color: var(--text); font-weight: 500; }
+    .home-status { font-size: 13px; color: #e2e8f0; }
     .home-btns { display: flex; gap: 8px; }
     .btn-small {
-      flex: 1; padding: 10px 8px; border: none; border-radius: 10px;
-      background: white; border: 1px solid #d1d5db; font-size: 12px; font-weight: 600; cursor: pointer;
+      flex: 1; padding: 9px 8px; border: 1px solid rgba(255,255,255,0.22); border-radius: 2px;
+      background: rgba(255,255,255,0.1); color: #ffffff;
+      font-family: 'Oswald', sans-serif; font-size: 12px; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer;
     }
 
-    /* Výběr kategorie / barvy pinu */
-    .color-row { display: flex; gap: 8px; }
-    .color-chip {
-      flex: 1; padding: 10px 8px; border-radius: 12px; border: 2px solid transparent;
-      background: var(--surface); font-size: 13px; font-weight: 600;
-      display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
-    }
-    .color-chip.active { border-color: var(--text); background: #fff; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-
-    /* Tlačítka v panelu */
     .btn-row { display: flex; gap: 10px; margin-top: 16px; }
     .btn {
-      flex: 1; padding: 14px; border: none; border-radius: 14px;
-      font-size: 15px; font-weight: 700; cursor: pointer;
+      flex: 1; padding: 12px; border: none; border-radius: 2px;
+      font-family: 'Oswald', sans-serif; font-size: 15px; font-weight: 700;
+      letter-spacing: 0.8px; text-transform: uppercase; cursor: pointer;
     }
-    .btn-ghost { background: var(--surface); color: var(--text); }
-    .btn-primary { background: var(--primary); color: white; }
+    .btn-ghost { background: rgba(255,255,255,0.1); color: #e2e8f0; }
+    .btn-primary { background: var(--gta-pink-strong); color: white; }
 
-    /* Seznam úkolů v šuplíku */
     .task-item {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 12px; background: var(--surface); border-radius: 14px; margin-bottom: 8px; cursor: pointer;
+      padding: 12px; background: rgba(255,255,255,0.07); border-left: 3px solid var(--gta-pink);
+      border-radius: 2px; margin-bottom: 8px; cursor: pointer;
     }
     .task-item-left { display: flex; align-items: center; gap: 12px; }
-    .task-item-title { font-weight: 600; font-size: 15px; }
+    .task-item-title { font-family: 'Oswald', sans-serif; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; }
     .task-item-desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
-
-    .custom-pin { filter: drop-shadow(0 3px 5px rgba(0,0,0,0.35)); }
   </style>
 </head>
 <body>
 
-  <!-- Horní lišta -->
-  <div class="top-pill">
-    <div>
-      <div class="top-pill-title">📍 Mapové úkoly</div>
-      <div class="top-pill-hint" id="topHint">Hledám tvoji polohu...</div>
+  <!-- Herní horní lišta GTA 6 -->
+  <div class="gta-topbar">
+    <div class="gta-clock" id="gtaClock">12:00</div>
+
+    <div class="gta-tabs">
+      <span class="gta-shoulder">L1</span>
+      <button class="gta-tab active" onclick="closeAll()">MAPA</button>
+      <button class="gta-tab" onclick="openListSheet()">ÚKOLY (<span id="taskCount">0</span>)</button>
+      <span class="gta-shoulder">R1</span>
     </div>
-    <div class="top-right">
-      <span class="badge" id="taskCount">0</span>
-      <button class="profile-btn" id="headerProfileBtn" onclick="openProfileSheet()" title="Můj profil">👤</button>
-    </div>
+
+    <button class="gta-profile-trigger" onclick="openProfileSheet()" title="Profil">
+      <div class="gta-mini-avatar" id="headerAvatar">👤</div>
+      <span class="gta-mini-name" id="headerName">JÁ</span>
+    </button>
   </div>
 
-  <!-- Lišta při výběru domova na mapě -->
-  <div class="pick-banner" id="pickHomeBanner">
-    <span>🏠 Klepni na mapě na místo svého domova</span>
-    <button onclick="cancelPickHome()">Zrušit</button>
+  <!-- Levý postranní panel filtrů + přepínač obchodů -->
+  <div class="gta-legend-bar">
+    <button class="legend-item active" data-filter="all" onclick="setFilter('all', this)" title="Všechny úkoly">🗺️</button>
+    <button class="legend-item" data-filter="#ec4899" onclick="setFilter('#ec4899', this)" title="Spěchá">
+      <span class="legend-dot" style="background:#ec4899"></span>
+    </button>
+    <button class="legend-item" data-filter="#3b82f6" onclick="setFilter('#3b82f6', this)" title="Nákup">
+      <span class="legend-dot" style="background:#3b82f6"></span>
+    </button>
+    <button class="legend-item" data-filter="#22c55e" onclick="setFilter('#22c55e', this)" title="Ostatní">
+      <span class="legend-dot" style="background:#22c55e"></span>
+    </button>
+    <button class="legend-item shop-on" id="toggleShopsBtn" onclick="toggleShops()" title="Zobrazit/skrýt obchody">🏪</button>
+    <button class="legend-item" onclick="openProfileSheet()" title="Domov a profil">🏠</button>
+  </div>
+
+  <!-- Stavový proužek -->
+  <div class="gta-status-toast">
+    <div class="gta-status-pill hidden" id="statusPill">
+      <span id="statusText">Hledám GPS...</span>
+      <button id="statusCancelBtn" style="display:none" onclick="cancelPickHome()">ZRUŠIT</button>
+    </div>
   </div>
 
   <!-- Mapa -->
   <div id="map"></div>
 
-  <!-- Plovoucí tlačítka -->
-  <div class="fab-group">
-    <button class="fab" onclick="locateMe()" title="Moje poloha">🎯</button>
-    <button class="fab fab-primary" onclick="openListSheet()" title="Seznam úkolů">📋</button>
+  <!-- Pravý dolní roh: herní ovládací prvky -->
+  <div class="gta-controls">
+    <button class="gta-ctrl-btn" onclick="locateMe()">
+      <span class="gta-ctrl-label">VYCENTR.</span>
+      <span class="gta-ctrl-key">L3</span>
+    </button>
+    <button class="gta-ctrl-btn" onclick="addMarkerAtCenter()">
+      <span class="gta-ctrl-label">PŘIDAT PIN</span>
+      <span class="gta-ctrl-key">□</span>
+    </button>
+    <button class="gta-ctrl-btn" onclick="openListSheet()">
+      <span class="gta-ctrl-label">SEZNAM</span>
+      <span class="gta-ctrl-key">△</span>
+    </button>
   </div>
 
   <!-- 1. Bottom Sheet: Nový úkol -->
@@ -315,20 +396,20 @@
       <div class="handle"></div>
       <h3>Nový úkol na mapě</h3>
       <div class="field">
-        <label>Štítek</label>
+        <label>Kategorie pinu</label>
         <div class="color-row" id="colorPicker">
           <div class="color-chip active" data-color="#ec4899" onclick="selectColor(this)"><span class="dot" style="background:#ec4899"></span>Spěchá</div>
-          <div class="color-chip" data-color="#2563eb" onclick="selectColor(this)"><span class="dot" style="background:#2563eb"></span>Nákup</div>
-          <div class="color-chip" data-color="#16a34a" onclick="selectColor(this)"><span class="dot" style="background:#16a34a"></span>Ostatní</div>
+          <div class="color-chip" data-color="#3b82f6" onclick="selectColor(this)"><span class="dot" style="background:#3b82f6"></span>Nákup</div>
+          <div class="color-chip" data-color="#22c55e" onclick="selectColor(this)"><span class="dot" style="background:#22c55e"></span>Ostatní</div>
         </div>
       </div>
       <div class="field">
         <label>Název úkolu</label>
-        <input type="text" id="taskTitle" placeholder="Např. Koupit Volvo" />
+        <input type="text" id="taskTitle" placeholder="Např. Nákup v Kauflandu" />
       </div>
       <div class="field">
-        <label>Popis (co přesně udělat)</label>
-        <textarea id="taskDesc" rows="3" placeholder="Např. Nechce žádné obyčejné auto, chce Volvo..."></textarea>
+        <label>Popis (co se má udělat)</label>
+        <textarea id="taskDesc" rows="3" placeholder="Napiš detail úkolu..."></textarea>
       </div>
       <div class="btn-row">
         <button class="btn btn-ghost" onclick="closeAll()">Zrušit</button>
@@ -337,7 +418,7 @@
     </div>
   </div>
 
-  <!-- 2. Detail pinu (Herní karta podle předlohy) -->
+  <!-- 2. Detail pinu (Herní GTA 6 karta) -->
   <div class="overlay mission-overlay" id="detailOverlay" onclick="closeSheets(event)">
     <div class="mission-card" id="missionCard" onclick="event.stopPropagation()">
       <div class="mission-header">
@@ -346,7 +427,7 @@
       </div>
       <div class="mission-appreciate">
         <span class="mission-heart" id="detailHeart">+♥</span>
-        <span><strong id="detailAuthor">Uživatel</strong> to ocení</span>
+        <span><span id="detailAuthor">Uživatel</span> to ocení</span>
       </div>
       <div class="mission-desc" id="detailDesc"></div>
       <div class="mission-actions">
@@ -356,11 +437,30 @@
     </div>
   </div>
 
+  <!-- 2b. Detail obchodu / podniku (GTA 6 karta s rychlým zadáním úkolu) -->
+  <div class="overlay mission-overlay" id="shopOverlay" onclick="closeSheets(event)">
+    <div class="mission-card" id="shopCard" onclick="event.stopPropagation()">
+      <div class="mission-header">
+        <div class="mission-avatar" id="shopAvatar" style="font-family:'Oswald',sans-serif;font-weight:700;">🏪</div>
+        <div class="mission-title" id="shopTitle">OBCHOD</div>
+      </div>
+      <div class="mission-appreciate">
+        <span class="mission-heart" id="shopBadgeIcon">★</span>
+        <span id="shopCategory">Supermarket / Podnik</span>
+      </div>
+      <div class="mission-desc" id="shopAddress">Chceš poslat úkol na nákup nebo vyřízení přímo na toto místo?</div>
+      <div class="mission-actions">
+        <button class="mission-btn-close" onclick="closeAll()">Zavřít</button>
+        <button class="mission-btn-done" id="shopAddTaskBtn" style="background:var(--gta-pink-strong);">+ Zadat úkol sem</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 3. Bottom Sheet: Seznam všech úkolů -->
   <div class="overlay" id="listOverlay" onclick="closeSheets(event)">
     <div class="sheet" onclick="event.stopPropagation()">
       <div class="handle"></div>
-      <h3>Aktivní úkoly na mapě</h3>
+      <h3>Aktivní mise na mapě</h3>
       <div id="taskListContainer"></div>
     </div>
   </div>
@@ -369,35 +469,35 @@
   <div class="overlay" id="profileOverlay" onclick="closeSheets(event)">
     <div class="sheet" onclick="event.stopPropagation()">
       <div class="handle"></div>
-      <h3>Můj profil</h3>
+      <h3>Profil hráče</h3>
 
       <div class="avatar-editor">
         <div class="avatar-preview" id="profileAvatarPreview">👤</div>
         <div class="avatar-actions">
           <label class="upload-label">
-            📷 Nahrát fotku z mobilu
+            📷 Nahrát profilovku
             <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="handleAvatarUpload(event)" />
           </label>
           <div class="preset-row">
             <button class="preset-btn" onclick="setEmojiAvatar('😎')">😎</button>
             <button class="preset-btn" onclick="setEmojiAvatar('🦊')">🦊</button>
-            <button class="preset-btn" onclick="setEmojiAvatar('🚀')">🚀</button>
+            <button class="preset-btn" onclick="setEmojiAvatar('🌴')">🌴</button>
             <button class="preset-btn" onclick="setEmojiAvatar('👑')">👑</button>
           </div>
         </div>
       </div>
 
       <div class="field">
-        <label>Tvoje jméno (uvidí ostatní u pinu a na mapě)</label>
-        <input type="text" id="profileNameInput" placeholder="Zadej své jméno..." />
+        <label>Jméno (zobrazí se ostatním po kliknutí)</label>
+        <input type="text" id="profileNameInput" placeholder="Zadej jméno..." />
       </div>
 
       <div class="field">
-        <label>Můj domov (ikona na mapě)</label>
+        <label>Domov (Safehouse ikona na mapě)</label>
         <div class="home-box">
           <div class="home-status" id="homeStatusText">Domov zatím není nastaven</div>
           <div class="home-btns">
-            <button class="btn-small" onclick="setHomeToCurrentGPS()">📍 Podle mé polohy</button>
+            <button class="btn-small" onclick="setHomeToCurrentGPS()">📍 Podle GPS</button>
             <button class="btn-small" onclick="startPickHomeOnMap()">🗺️ Vybrat na mapě</button>
           </div>
         </div>
@@ -405,17 +505,27 @@
 
       <div class="btn-row">
         <button class="btn btn-ghost" onclick="closeAll()">Zavřít</button>
-        <button class="btn btn-primary" onclick="saveProfile()">Uložit profil</button>
+        <button class="btn btn-primary" onclick="saveProfile()">Uložit</button>
       </div>
     </div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
+    function updateClock() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, '0');
+      const m = String(now.getMinutes()).padStart(2, '0');
+      document.getElementById('gtaClock').textContent = `${h}:${m}`;
+    }
+    updateClock();
+    setInterval(updateClock, 15000);
+
     const map = L.map('map', { zoomControl: false }).setView([49.8, 15.5], 7);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
       attribution: '© OpenStreetMap',
-      maxZoom: 19
+      maxZoom: 19,
+      className: 'gta-map-tiles'
     }).addTo(map);
 
     let userProfile = JSON.parse(localStorage.getItem('userProfileV1') || '{"name":"Já","avatarType":"emoji","avatarValue":"👤","home":null}');
@@ -428,10 +538,25 @@
     let lastUserLatLng = null;
     let firstLocationFix = true;
     let pickingHomeMode = false;
+    let currentFilter = 'all';
+
+    function showStatus(msg, showCancel = false, autoHideMs = 0) {
+      const pill = document.getElementById('statusPill');
+      document.getElementById('statusText').textContent = msg;
+      document.getElementById('statusCancelBtn').style.display = showCancel ? 'inline-block' : 'none';
+      pill.classList.remove('hidden');
+      if (autoHideMs > 0) {
+        setTimeout(() => pill.classList.add('hidden'), autoHideMs);
+      }
+    }
+
+    function hideStatus() {
+      document.getElementById('statusPill').classList.add('hidden');
+    }
 
     function getAvatarInnerHtml(type, value) {
       if (type === 'image' && value) {
-        return `<img src="${value}" alt="Profilovka" />`;
+        return `<img src="${value}" alt="Avatar" />`;
       }
       return value || '👤';
     }
@@ -439,33 +564,27 @@
     function createUserMapIcon() {
       return L.divIcon({
         className: '',
-        html: `<div class="map-avatar">${getAvatarInnerHtml(userProfile.avatarType, userProfile.avatarValue)}</div>`,
-        iconSize: [46, 46],
-        iconAnchor: [23, 23],
-        popupAnchor: [0, -25]
+        html: `<div class="gta-player-wrap">${getAvatarInnerHtml(userProfile.avatarType, userProfile.avatarValue)}</div>`,
+        iconSize: [44, 44],
+        iconAnchor: [22, 22],
+        popupAnchor: [0, -24]
       });
-    }
-
-    function setHint(text, isError = false) {
-      const hint = document.getElementById('topHint');
-      hint.textContent = text;
-      hint.className = isError ? 'top-pill-hint error' : 'top-pill-hint';
     }
 
     function updateUserPosition(lat, lng, accuracy = 50, centerMap = false) {
       lastUserLatLng = L.latLng(lat, lng);
-      setHint('Klepni do mapy pro nový pin', false);
+      if (!pickingHomeMode) hideStatus();
 
       if (!userMarker) {
         userCircle = L.circle(lastUserLatLng, {
           radius: accuracy / 2,
-          color: '#2563eb',
-          fillColor: '#3b82f6',
-          fillOpacity: 0.12,
-          weight: 1
+          color: '#e879f9',
+          fillColor: '#e879f9',
+          fillOpacity: 0.14,
+          weight: 1.5
         }).addTo(map);
         userMarker = L.marker(lastUserLatLng, { icon: createUserMapIcon(), zIndexOffset: 1000 }).addTo(map);
-        userMarker.bindPopup(`<b>${userProfile.name || 'Uživatel'}</b><br/><span style="color:#6b7280;font-size:12px;">Aktuální poloha</span>`);
+        userMarker.bindPopup(`<b>${userProfile.name || 'Hráč'}</b>`);
       } else {
         userMarker.setLatLng(lastUserLatLng);
         userCircle.setLatLng(lastUserLatLng).setRadius(accuracy / 2);
@@ -478,19 +597,16 @@
     }
 
     function startTracking(forceCenter = false) {
-      if (!navigator.geolocation) {
-        setHint('Prohlížeč nepodporuje GPS polohu', true);
-        return;
-      }
-      setHint('Hledám tvoji polohu...', false);
+      if (!navigator.geolocation) return;
+      showStatus('Zaměřuji GPS polohu...', false);
 
       navigator.geolocation.getCurrentPosition(
         (pos) => updateUserPosition(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, forceCenter),
         (err) => {
           if (err.code === 1) {
-            setHint('Povol polohu v nastavení prohlížeče 🔒', true);
+            showStatus('Povol polohu v prohlížeči 🔒', false, 5000);
           } else {
-            setHint('Zapni GPS v mobilu a klepni na 🎯', true);
+            showStatus('Zapni GPS v mobilu a stiskni L3', false, 4000);
           }
         },
         { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
@@ -514,11 +630,12 @@
     }
 
     function updateProfileUI() {
-      document.getElementById('headerProfileBtn').innerHTML = getAvatarInnerHtml(userProfile.avatarType, userProfile.avatarValue);
+      document.getElementById('headerAvatar').innerHTML = getAvatarInnerHtml(userProfile.avatarType, userProfile.avatarValue);
+      document.getElementById('headerName').textContent = userProfile.name || 'JÁ';
 
       if (userMarker) {
         userMarker.setIcon(createUserMapIcon());
-        userMarker.setPopupContent(`<b>${userProfile.name || 'Uživatel'}</b><br/><span style="color:#6b7280;font-size:12px;">Aktuální poloha</span>`);
+        userMarker.setPopupContent(`<b>${userProfile.name || 'Hráč'}</b>`);
       }
 
       if (homeMarker) {
@@ -528,13 +645,13 @@
       if (userProfile.home) {
         const homeIcon = L.divIcon({
           className: '',
-          html: '<div class="map-home">🏠</div>',
-          iconSize: [38, 38],
-          iconAnchor: [19, 19],
-          popupAnchor: [0, -20]
+          html: '<div class="gta-home-blip">🏠</div>',
+          iconSize: [30, 30],
+          iconAnchor: [15, 15],
+          popupAnchor: [0, -16]
         });
         homeMarker = L.marker([userProfile.home.lat, userProfile.home.lng], { icon: homeIcon }).addTo(map);
-        homeMarker.bindPopup(`<b>🏠 Domov</b><br/><span style="color:#6b7280;font-size:12px;">${userProfile.name || 'Uživatel'}</span>`);
+        homeMarker.bindPopup(`<b>🏠 Domov</b><br/><span style="font-size:12px;">${userProfile.name || 'Hráč'}</span>`);
       }
     }
 
@@ -550,7 +667,7 @@
     function updateHomeStatusText() {
       const el = document.getElementById('homeStatusText');
       if (userProfile.home) {
-        el.textContent = `✅ Domov nastaven (${userProfile.home.lat.toFixed(4)}, ${userProfile.home.lng.toFixed(4)})`;
+        el.textContent = `✅ Nastaveno (${userProfile.home.lat.toFixed(4)}, ${userProfile.home.lng.toFixed(4)})`;
       } else {
         el.textContent = 'Domov zatím není nastaven';
       }
@@ -590,7 +707,7 @@
 
     function setHomeToCurrentGPS() {
       if (!lastUserLatLng) {
-        alert('Poloha se ještě zaměřuje. Zkus nejdřív klepnout na 🎯 nebo vyber domov na mapě.');
+        alert('GPS se ještě zaměřuje. Zkus vybrat domov kliknutím na mapu.');
         return;
       }
       userProfile.home = { lat: lastUserLatLng.lat, lng: lastUserLatLng.lng };
@@ -601,12 +718,12 @@
     function startPickHomeOnMap() {
       closeAll();
       pickingHomeMode = true;
-      document.getElementById('pickHomeBanner').classList.add('active');
+      showStatus('🏠 Klepni na mapě na místo domova', true);
     }
 
     function cancelPickHome() {
       pickingHomeMode = false;
-      document.getElementById('pickHomeBanner').classList.remove('active');
+      hideStatus();
     }
 
     function saveProfile() {
@@ -619,21 +736,181 @@
       closeAll();
     }
 
+    // =========================================================
+    // OBCHODY A PODNIKY Z OPENSTREETMAP (Kaufland, Lidl, Albert...)
+    // =========================================================
+    let shopsEnabled = true;
+    const shopLayer = L.layerGroup().addTo(map);
+    const loadedShopIds = new Set();
+    let shopFetchTimer = null;
+
+    function toggleShops() {
+      shopsEnabled = !shopsEnabled;
+      const btn = document.getElementById('toggleShopsBtn');
+      if (shopsEnabled) {
+        btn.classList.add('shop-on');
+        map.addLayer(shopLayer);
+        scheduleShopFetch();
+        showStatus('🏪 Obchody zapnuty', false, 2000);
+      } else {
+        btn.classList.remove('shop-on');
+        map.removeLayer(shopLayer);
+        showStatus('🏪 Obchody skryty', false, 2000);
+      }
+    }
+
+    function getBrandStyle(tags) {
+      const rawName = (tags.name || tags.brand || '').toLowerCase();
+      const shop = tags.shop || '';
+      const amenity = tags.amenity || '';
+
+      // Známé české řetězce s vlastní barvou a písmenem
+      if (rawName.includes('kaufland')) return { label: 'K', bg: '#e10915', fg: '#ffffff', cat: 'Supermarket Kaufland' };
+      if (rawName.includes('lidl')) return { label: 'L', bg: '#0050aa', fg: '#fff000', cat: 'Supermarket Lidl' };
+      if (rawName.includes('albert')) return { label: 'A', bg: '#0072ce', fg: '#ffffff', cat: 'Supermarket Albert' };
+      if (rawName.includes('penny')) return { label: 'P', bg: '#cd1719', fg: '#ffed00', cat: 'Diskont Penny' };
+      if (rawName.includes('tesco')) return { label: 'T', bg: '#00539f', fg: '#ffffff', cat: 'Obchod Tesco' };
+      if (rawName.includes('billa')) return { label: 'B', bg: '#ffed00', fg: '#e30613', cat: 'Supermarket Billa' };
+      if (rawName.includes('coop')) return { label: 'C', bg: '#e30613', fg: '#ffffff', cat: 'Prodejna COOP' };
+      if (rawName.includes('planeo')) return { label: 'P', bg: '#003a70', fg: '#ffffff', cat: 'Elektro PLANEO' };
+      if (rawName.includes('datart')) return { label: 'D', bg: '#e30613', fg: '#ffffff', cat: 'Elektro DATART' };
+      if (rawName.includes('alza')) return { label: 'A', bg: '#009444', fg: '#ffffff', cat: 'Alza / AlzaBox' };
+      if (rawName.includes('rossmann')) return { label: 'R', bg: '#c8102e', fg: '#ffffff', cat: 'Drogerie Rossmann' };
+      if (rawName === 'dm' || rawName.includes('dm drogerie')) return { label: 'dm', bg: '#1d3c78', fg: '#ffffff', cat: 'Drogerie dm' };
+      if (rawName.includes('teta')) return { label: 'T', bg: '#e6007e', fg: '#ffffff', cat: 'Drogerie Teta' };
+      if (rawName.includes('dr. max') || rawName.includes('drmax')) return { label: '✚', bg: '#008c3a', fg: '#ffffff', cat: 'Lékárna Dr.Max' };
+      if (rawName.includes('benu')) return { label: '✚', bg: '#7ab800', fg: '#ffffff', cat: 'Lékárna BENU' };
+      if (rawName.includes('kfc')) return { label: '🍗', bg: '#a3080c', fg: '#ffffff', cat: 'Restaurace KFC' };
+      if (rawName.includes('mcdonald')) return { label: 'M', bg: '#da291c', fg: '#ffc72c', cat: "McDonald's" };
+      if (rawName.includes('orlen') || rawName.includes('benzina')) return { label: '⛽', bg: '#e30613', fg: '#ffffff', cat: 'Čerpací stanice ORLEN' };
+      if (rawName.includes('mol')) return { label: '⛽', bg: '#008c45', fg: '#ffffff', cat: 'Čerpací stanice MOL' };
+      if (rawName.includes('shell')) return { label: '⛽', bg: '#fbce07', fg: '#dd1d21', cat: 'Čerpací stanice Shell' };
+
+      // Obecné kategorie obchodů a služeb
+      if (shop === 'supermarket' || shop === 'convenience') return { label: '🛒', bg: '#0284c7', fg: '#ffffff', cat: 'Potraviny / Supermarket' };
+      if (shop === 'electronics' || shop === 'mobile_phone' || shop === 'computer') return { label: '🔌', bg: '#4f46e5', fg: '#ffffff', cat: 'Elektro / Technika' };
+      if (shop === 'chemist' || shop === 'cosmetics') return { label: '🧴', bg: '#db2777', fg: '#ffffff', cat: 'Drogerie' };
+      if (shop === 'clothes' || shop === 'shoes') return { label: '👕', bg: '#7c3aed', fg: '#ffffff', cat: 'Oblečení / Obuv' };
+      if (shop === 'bakery' || shop === 'butcher') return { label: '🥖', bg: '#d97706', fg: '#ffffff', cat: 'Pekařství / Řeznictví' };
+      if (shop === 'doityourself' || shop === 'hardware') return { label: '🔨', bg: '#ea580c', fg: '#ffffff', cat: 'Stavebniny / Hobby' };
+      if (amenity === 'pharmacy') return { label: '✚', bg: '#16a34a', fg: '#ffffff', cat: 'Lékárna' };
+      if (amenity === 'fuel') return { label: '⛽', bg: '#dc2626', fg: '#ffffff', cat: 'Čerpací stanice' };
+      if (amenity === 'fast_food' || amenity === 'restaurant') return { label: '🍴', bg: '#f59e0b', fg: '#111827', cat: 'Restaurace / Bistro' };
+      if (amenity === 'cafe') return { label: '☕', bg: '#78350f', fg: '#ffffff', cat: 'Kavárna' };
+
+      return { label: '🏪', bg: '#334155', fg: '#ffffff', cat: 'Obchod / Podnik' };
+    }
+
+    function openShopSheet(shopData) {
+      const card = document.getElementById('shopCard');
+      const avatar = document.getElementById('shopAvatar');
+      card.style.borderTopColor = shopData.style.bg;
+      avatar.style.borderColor = shopData.style.bg;
+      avatar.style.background = shopData.style.bg;
+      avatar.style.color = shopData.style.fg;
+      avatar.textContent = shopData.style.label;
+
+      document.getElementById('shopTitle').textContent = shopData.name;
+      document.getElementById('shopBadgeIcon').style.color = shopData.style.bg;
+      document.getElementById('shopCategory').textContent = shopData.style.cat;
+      document.getElementById('shopAddress').textContent = shopData.address
+        ? `Adresa: ${shopData.address}`
+        : 'Klepni níže a pošli sem úkol na nákup nebo vyřízení.';
+
+      document.getElementById('shopAddTaskBtn').onclick = () => {
+        closeAll();
+        selectColor(document.querySelector('.color-chip[data-color="#3b82f6"]'));
+        openCreateAt(L.latLng(shopData.lat, shopData.lng), shopData.name);
+      };
+
+      document.getElementById('shopOverlay').classList.add('open');
+    }
+
+    async function fetchShopsInView() {
+      if (!shopsEnabled || map.getZoom() < 14) return;
+
+      const b = map.getBounds();
+      const bbox = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
+      const query = `[out:json][timeout:10];(
+        node["shop"]["name"](${bbox});
+        way["shop"]["name"](${bbox});
+        node["amenity"~"^(fast_food|restaurant|cafe|pharmacy|fuel)$"]["name"](${bbox});
+        way["amenity"~"^(fast_food|restaurant|cafe|pharmacy|fuel)$"]["name"](${bbox});
+      );out center 85;`;
+
+      try {
+        const res = await fetch('https://overpass-api.de/api/interpreter', {
+          method: 'POST',
+          body: 'data=' + encodeURIComponent(query)
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        (data.elements || []).forEach(el => {
+          const uid = `${el.type}_${el.id}`;
+          if (loadedShopIds.has(uid)) return;
+
+          const lat = el.lat || (el.center && el.center.lat);
+          const lng = el.lon || (el.center && el.center.lon);
+          const tags = el.tags || {};
+          if (!lat || !lng || !tags.name) return;
+
+          loadedShopIds.add(uid);
+          const style = getBrandStyle(tags);
+          const street = [tags['addr:street'], tags['addr:housenumber']].filter(Boolean).join(' ');
+          const address = [street, tags['addr:city']].filter(Boolean).join(', ');
+
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="gta-poi-blip" style="background:${style.bg};color:${style.fg};">${style.label}</div>`,
+            iconSize: [24, 24],
+            iconAnchor: [12, 12]
+          });
+
+          const marker = L.marker([lat, lng], { icon, zIndexOffset: -100 });
+          marker.on('click', (e) => {
+            L.DomEvent.stopPropagation(e);
+            openShopSheet({ name: tags.name, lat, lng, style, address });
+          });
+          shopLayer.addLayer(marker);
+        });
+      } catch (e) {
+        // Při výpadku Overpass API tiše přeskočíme bez rušení uživatele
+      }
+    }
+
+    function scheduleShopFetch() {
+      clearTimeout(shopFetchTimer);
+      shopFetchTimer = setTimeout(fetchShopsInView, 650);
+    }
+
+    map.on('moveend', scheduleShopFetch);
+    scheduleShopFetch();
+
+    // =========================================================
+    // ÚKOLY A HERNÍ BLIPY NA MAPĚ
+    // =========================================================
     let tasks = JSON.parse(localStorage.getItem('mapTasksV2') || '[]');
     let markers = {};
     let pendingLatLng = null;
     let selectedColor = '#ec4899';
 
-    function createPinIcon(color) {
+    function createBlipIcon(task) {
+      const color = task.color || '#ec4899';
+      const initial = (task.title || '!').trim().charAt(0).toUpperCase();
       return L.divIcon({
-        className: 'custom-pin',
-        html: `<svg width="34" height="42" viewBox="0 0 24 30" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 0C5.37 0 0 5.37 0 12C0 21 12 30 12 30C12 30 24 21 24 12C24 5.37 18.63 0 12 0Z" fill="${color}"/>
-          <circle cx="12" cy="11" r="4.5" fill="white"/>
-        </svg>`,
-        iconSize: [34, 42],
-        iconAnchor: [17, 42]
+        className: '',
+        html: `<div class="gta-blip" style="background:${color};">${initial}</div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14]
       });
+    }
+
+    function setFilter(filterVal, btnEl) {
+      currentFilter = filterVal;
+      document.querySelectorAll('.legend-item[data-filter]').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+      renderTasks();
     }
 
     function renderTasks() {
@@ -641,13 +918,30 @@
       markers = {};
       document.getElementById('taskCount').textContent = tasks.length;
 
-      tasks.forEach(task => {
+      const visibleTasks = currentFilter === 'all'
+        ? tasks
+        : tasks.filter(t => (t.color || '#ec4899') === currentFilter);
+
+      visibleTasks.forEach(task => {
         const marker = L.marker([task.lat, task.lng], {
-          icon: createPinIcon(task.color || '#ec4899')
+          icon: createBlipIcon(task),
+          zIndexOffset: 500
         }).addTo(map);
         marker.on('click', () => openDetailSheet(task));
         markers[task.id] = marker;
       });
+    }
+
+    function openCreateAt(latlng, prefillTitle = '') {
+      pendingLatLng = latlng;
+      document.getElementById('taskTitle').value = prefillTitle;
+      document.getElementById('taskDesc').value = '';
+      document.getElementById('createOverlay').classList.add('open');
+      setTimeout(() => document.getElementById('taskTitle').focus(), 200);
+    }
+
+    function addMarkerAtCenter() {
+      openCreateAt(map.getCenter());
     }
 
     map.on('click', (e) => {
@@ -659,15 +953,11 @@
         openProfileSheet();
         return;
       }
-
-      pendingLatLng = e.latlng;
-      document.getElementById('taskTitle').value = '';
-      document.getElementById('taskDesc').value = '';
-      document.getElementById('createOverlay').classList.add('open');
-      setTimeout(() => document.getElementById('taskTitle').focus(), 200);
+      openCreateAt(e.latlng);
     });
 
     function selectColor(el) {
+      if (!el) return;
       document.querySelectorAll('.color-chip').forEach(c => c.classList.remove('active'));
       el.classList.add('active');
       selectedColor = el.dataset.color;
@@ -694,7 +984,6 @@
       localStorage.setItem('mapTasksV2', JSON.stringify(tasks));
       renderTasks();
       closeAll();
-      // Okamžitě zobrazí kartu nově umístěného pinu
       openDetailSheet(newTask);
     }
 
@@ -708,7 +997,6 @@
       avatarBox.style.borderColor = accentColor;
       heart.style.color = accentColor;
 
-      // Zobrazení profilovky autora (pokud chybí u starších pinů, použije aktuální profil)
       const avType = task.authorAvatarType || userProfile.avatarType;
       const avVal = task.authorAvatarValue || userProfile.avatarValue;
       avatarBox.innerHTML = getAvatarInnerHtml(avType, avVal);
@@ -730,10 +1018,10 @@
     function openListSheet() {
       const container = document.getElementById('taskListContainer');
       if (tasks.length === 0) {
-        container.innerHTML = '<p style="color:var(--muted); text-align:center; padding:20px 0;">Zatím tu nejsou žádné úkoly. Klepni do mapy a přidej první.</p>';
+        container.innerHTML = '<p style="color:var(--muted); text-align:center; padding:20px 0;">Zatím žádné úkoly. Klepni do mapy nebo na obchod a umísti první pin.</p>';
       } else {
         container.innerHTML = tasks.map(t => `
-          <div class="task-item" onclick="flyToTask('${t.id}')">
+          <div class="task-item" style="border-left-color:${t.color || '#ec4899'}" onclick="flyToTask('${t.id}')">
             <div class="task-item-left">
               <span class="dot" style="background:${t.color || '#ec4899'}; width:12px; height:12px;"></span>
               <div>
