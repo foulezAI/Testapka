@@ -3,100 +3,244 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>Mapové úkoly</title>
-  <!-- Styl pro mapy Leaflet (100% free) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
-    body, html { height: 100%; width: 100%; overflow: hidden; }
+    :root {
+      --primary: #2563eb;
+      --bg: #ffffff;
+      --surface: #f3f4f6;
+      --text: #111827;
+      --muted: #6b7280;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body, html { height: 100%; width: 100%; overflow: hidden; background: #e5e7eb; color: var(--text); }
     #map { height: 100%; width: 100%; z-index: 1; }
-    
-    /* Horní informační lišta */
-    .top-bar {
-      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 1000;
-      background: white; padding: 12px 16px; border-radius: 14px;
-      box-shadow: 0 4px 15px rgba(0,0,0,0.15); font-size: 14px; text-align: center;
-    }
 
-    /* Modální okno pro zadání úkolu */
-    .modal {
+    /* Horní plovoucí pilulka */
+    .top-pill {
+      position: fixed; top: 14px; left: 14px; right: 14px; z-index: 1000;
+      background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px);
+      padding: 12px 16px; border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .top-pill-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .top-pill-hint { font-size: 12px; color: var(--muted); }
+    .badge { background: var(--primary); color: white; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; }
+
+    /* Plovoucí tlačítka vpravo dole */
+    .fab-group {
+      position: fixed; right: 16px; bottom: 28px; z-index: 1000;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .fab {
+      width: 52px; height: 52px; border-radius: 16px; border: none;
+      background: var(--bg); color: var(--text);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+      font-size: 22px; display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: transform 0.1s;
+    }
+    .fab:active { transform: scale(0.94); }
+    .fab-primary { background: var(--primary); color: white; }
+
+    /* Bottom Sheet (vysouvací panel zespodu) */
+    .overlay {
       display: none; position: fixed; inset: 0; z-index: 2000;
-      background: rgba(0,0,0,0.5); align-items: center; justify-content: center; padding: 16px;
+      background: rgba(0,0,0,0.4); backdrop-filter: blur(2px);
+      align-items: flex-end; justify-content: center;
     }
-    .modal-box {
-      background: white; width: 100%; max-width: 360px; border-radius: 16px;
-      padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    .overlay.open { display: flex; }
+    .sheet {
+      background: var(--bg); width: 100%; max-width: 500px;
+      border-radius: 24px 24px 0 0; padding: 12px 20px 28px;
+      box-shadow: 0 -8px 30px rgba(0,0,0,0.18);
+      animation: slideUp 0.22s ease-out;
+      max-height: 82vh; overflow-y: auto;
     }
+    @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    .handle { width: 40px; height: 4px; background: #d1d5db; border-radius: 99px; margin: 0 auto 16px; }
+    .sheet h3 { font-size: 18px; margin-bottom: 14px; }
+
+    /* Formulářové prvky */
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
     input, textarea {
-      width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 10px; font-size: 16px;
+      width: 100%; padding: 13px 14px; border: 1.5px solid #e5e7eb; background: var(--surface);
+      border-radius: 12px; font-size: 16px; outline: none; transition: border-color 0.15s;
     }
-    .btns { display: flex; gap: 8px; justify-content: flex-end; }
-    button {
-      padding: 10px 16px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+    input:focus, textarea:focus { border-color: var(--primary); background: #fff; }
+
+    /* Výběr kategorie / barvy pinu */
+    .color-row { display: flex; gap: 8px; }
+    .color-chip {
+      flex: 1; padding: 10px 8px; border-radius: 12px; border: 2px solid transparent;
+      background: var(--surface); font-size: 13px; font-weight: 600;
+      display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
     }
-    .btn-save { background: #2563eb; color: white; }
-    .btn-cancel { background: #e5e7eb; color: #111; }
-    .btn-done { background: #16a34a; color: white; margin-top: 8px; width: 100%; }
+    .color-chip.active { border-color: var(--text); background: #fff; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+    /* Tlačítka v panelu */
+    .btn-row { display: flex; gap: 10px; margin-top: 16px; }
+    .btn {
+      flex: 1; padding: 14px; border: none; border-radius: 14px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .btn-ghost { background: var(--surface); color: var(--text); }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-success { background: #16a34a; color: white; width: 100%; margin-top: 14px; }
+
+    /* Seznam úkolů v šuplíku */
+    .task-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px; background: var(--surface); border-radius: 14px; margin-bottom: 8px; cursor: pointer;
+    }
+    .task-item-left { display: flex; align-items: center; gap: 12px; }
+    .task-item-title { font-weight: 600; font-size: 15px; }
+    .task-item-desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* Vlastní SVG pin na mapě */
+    .custom-pin { filter: drop-shadow(0 3px 5px rgba(0,0,0,0.35)); }
   </style>
 </head>
 <body>
 
-  <div class="top-bar">📍 <b>Klepni kamkoliv na mapu</b> pro přidání úkolu</div>
+  <!-- Horní lišta -->
+  <div class="top-pill">
+    <div>
+      <div class="top-pill-title">📍 Mapové úkoly</div>
+      <div class="top-pill-hint">Klepni kamkoliv do mapy pro nový pin</div>
+    </div>
+    <span class="badge" id="taskCount">0</span>
+  </div>
+
+  <!-- Mapa -->
   <div id="map"></div>
 
-  <!-- Formulář pro nový pin -->
-  <div class="modal" id="taskModal">
-    <div class="modal-box">
+  <!-- Plovoucí tlačítka -->
+  <div class="fab-group">
+    <button class="fab" onclick="locateMe()" title="Moje poloha">🎯</button>
+    <button class="fab fab-primary" onclick="openListSheet()" title="Seznam úkolů">📋</button>
+  </div>
+
+  <!-- 1. Bottom Sheet: Nový úkol -->
+  <div class="overlay" id="createOverlay" onclick="closeSheets(event)">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="handle"></div>
       <h3>Nový úkol na mapě</h3>
-      <input type="text" id="taskTitle" placeholder="Název úkolu (např. Koupit pečivo)" />
-      <textarea id="taskDesc" rows="3" placeholder="Co přesně se má udělat?"></textarea>
-      <div class="btns">
-        <button class="btn-cancel" onclick="closeModal()">Zrušit</button>
-        <button class="btn-save" onclick="saveTask()">Uložit pin</button>
+      
+      <div class="field">
+        <label>Štítek</label>
+        <div class="color-row" id="colorPicker">
+          <div class="color-chip active" data-color="#ef4444" onclick="selectColor(this)"><span class="dot" style="background:#ef4444"></span>Spěchá</div>
+          <div class="color-chip" data-color="#2563eb" onclick="selectColor(this)"><span class="dot" style="background:#2563eb"></span>Nákup</div>
+          <div class="color-chip" data-color="#16a34a" onclick="selectColor(this)"><span class="dot" style="background:#16a34a"></span>Ostatní</div>
+        </div>
       </div>
+
+      <div class="field">
+        <label>Název úkolu</label>
+        <input type="text" id="taskTitle" placeholder="Např. Vyzvednout balík" />
+      </div>
+
+      <div class="field">
+        <label>Popis (co přesně udělat)</label>
+        <textarea id="taskDesc" rows="2" placeholder="Např. Kód do Z-Boxu je 4829..."></textarea>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="closeAll()">Zrušit</button>
+        <button class="btn btn-primary" onclick="saveTask()">Umístit pin</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Bottom Sheet: Detail pinu -->
+  <div class="overlay" id="detailOverlay" onclick="closeSheets(event)">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="handle"></div>
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+        <span class="dot" id="detailDot"></span>
+        <span style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase;">Detail úkolu</span>
+      </div>
+      <h3 id="detailTitle" style="margin-bottom:8px;"></h3>
+      <p id="detailDesc" style="color:#374151; font-size:15px; line-height:1.4;"></p>
+      <button class="btn btn-success" id="detailDoneBtn">✓ Splněno (odstranit z mapy)</button>
+    </div>
+  </div>
+
+  <!-- 3. Bottom Sheet: Seznam všech úkolů -->
+  <div class="overlay" id="listOverlay" onclick="closeSheets(event)">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="handle"></div>
+      <h3>Aktivní úkoly na mapě</h3>
+      <div id="taskListContainer"></div>
     </div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    // Inicializace mapy (výchozí střed ČR)
+    // Inicializace mapy se stylem Carto Voyager (čistý vzhled jako Google Mapy)
     const map = L.map('map', { zoomControl: false }).setView([49.8, 15.5], 7);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap'
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      attribution: '© OpenStreetMap, © CARTO',
+      maxZoom: 19
     }).addTo(map);
 
-    // Zjištění aktuální polohy telefonu
-    map.locate({ setView: true, maxZoom: 15 });
+    function locateMe() {
+      map.locate({ setView: true, maxZoom: 15 });
+    }
+    locateMe();
 
-    let tasks = JSON.parse(localStorage.getItem('mapTasks') || '[]');
+    let tasks = JSON.parse(localStorage.getItem('mapTasksV2') || '[]');
     let markers = {};
     let pendingLatLng = null;
+    let selectedColor = '#ef4444';
 
-    // Vykreslení uložených pinů
+    // Vytvoření barevné ikony pinu
+    function createPinIcon(color) {
+      return L.divIcon({
+        className: 'custom-pin',
+        html: `<svg width="34" height="42" viewBox="0 0 24 30" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 0C5.37 0 0 5.37 0 12C0 21 12 30 12 30C12 30 24 21 24 12C24 5.37 18.63 0 12 0Z" fill="${color}"/>
+          <circle cx="12" cy="11" r="4.5" fill="white"/>
+        </svg>`,
+        iconSize: [34, 42],
+        iconAnchor: [17, 42]
+      });
+    }
+
     function renderTasks() {
       Object.values(markers).forEach(m => map.removeLayer(m));
       markers = {};
+      document.getElementById('taskCount').textContent = tasks.length;
+
       tasks.forEach(task => {
-        const marker = L.marker([task.lat, task.lng]).addTo(map);
-        marker.bindPopup(`
-          <b>${task.title}</b><br/>
-          <span>${task.desc || ''}</span><br/>
-          <button class="btn-done" onclick="deleteTask('${task.id}')">✓ Hotovo (smazat)</button>
-        `);
+        const marker = L.marker([task.lat, task.lng], {
+          icon: createPinIcon(task.color || '#ef4444')
+        }).addTo(map);
+
+        marker.on('click', () => openDetailSheet(task));
         markers[task.id] = marker;
       });
     }
 
-    // Kliknutí na mapu otevře zadání úkolu
+    // Klepnutí na mapu -> zadání nového pinu
     map.on('click', (e) => {
       pendingLatLng = e.latlng;
       document.getElementById('taskTitle').value = '';
       document.getElementById('taskDesc').value = '';
-      document.getElementById('taskModal').style.display = 'flex';
+      document.getElementById('createOverlay').classList.add('open');
+      setTimeout(() => document.getElementById('taskTitle').focus(), 200);
     });
 
-    function closeModal() {
-      document.getElementById('taskModal').style.display = 'none';
+    function selectColor(el) {
+      document.querySelectorAll('.color-chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      selectedColor = el.dataset.color;
     }
 
     function saveTask() {
@@ -109,17 +253,60 @@
         lat: pendingLatLng.lat,
         lng: pendingLatLng.lng,
         title,
-        desc
+        desc,
+        color: selectedColor
       });
-      localStorage.setItem('mapTasks', JSON.stringify(tasks));
+      localStorage.setItem('mapTasksV2', JSON.stringify(tasks));
       renderTasks();
-      closeModal();
+      closeAll();
     }
 
-    function deleteTask(id) {
-      tasks = tasks.filter(t => t.id !== id);
-      localStorage.setItem('mapTasks', JSON.stringify(tasks));
-      renderTasks();
+    function openDetailSheet(task) {
+      document.getElementById('detailDot').style.background = task.color || '#ef4444';
+      document.getElementById('detailTitle').textContent = task.title;
+      document.getElementById('detailDesc').textContent = task.desc || 'Bez dalšího popisku.';
+      document.getElementById('detailDoneBtn').onclick = () => {
+        tasks = tasks.filter(t => t.id !== task.id);
+        localStorage.setItem('mapTasksV2', JSON.stringify(tasks));
+        renderTasks();
+        closeAll();
+      };
+      document.getElementById('detailOverlay').classList.add('open');
+    }
+
+    function openListSheet() {
+      const container = document.getElementById('taskListContainer');
+      if (tasks.length === 0) {
+        container.innerHTML = '<p style="color:var(--muted); text-align:center; padding:20px 0;">Zatím tu nejsou žádné úkoly. Klepni do mapy a přidej první.</p>';
+      } else {
+        container.innerHTML = tasks.map(t => `
+          <div class="task-item" onclick="flyToTask('${t.id}')">
+            <div class="task-item-left">
+              <span class="dot" style="background:${t.color || '#ef4444'}; width:12px; height:12px;"></span>
+              <div>
+                <div class="task-item-title">${t.title}</div>
+                <div class="task-item-desc">${t.desc || 'Bez popisku'}</div>
+              </div>
+            </div>
+            <span>➔</span>
+          </div>
+        `).join('');
+      }
+      document.getElementById('listOverlay').classList.add('open');
+    }
+
+    function flyToTask(id) {
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+      closeAll();
+      map.flyTo([task.lat, task.lng], 16, { duration: 0.8 });
+    }
+
+    function closeSheets(e) {
+      if (e.target.classList.contains('overlay')) closeAll();
+    }
+    function closeAll() {
+      document.querySelectorAll('.overlay').forEach(o => o.classList.remove('open'));
     }
 
     renderTasks();
