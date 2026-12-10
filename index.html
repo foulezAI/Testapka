@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mapové úkoly</title>
+  <!-- Styl pro mapy Leaflet (100% free) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body, html { height: 100%; width: 100%; overflow: hidden; }
+    #map { height: 100%; width: 100%; z-index: 1; }
+    
+    /* Horní informační lišta */
+    .top-bar {
+      position: fixed; top: 12px; left: 12px; right: 12px; z-index: 1000;
+      background: white; padding: 12px 16px; border-radius: 14px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.15); font-size: 14px; text-align: center;
+    }
+
+    /* Modální okno pro zadání úkolu */
+    .modal {
+      display: none; position: fixed; inset: 0; z-index: 2000;
+      background: rgba(0,0,0,0.5); align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      background: white; width: 100%; max-width: 360px; border-radius: 16px;
+      padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    input, textarea {
+      width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 10px; font-size: 16px;
+    }
+    .btns { display: flex; gap: 8px; justify-content: flex-end; }
+    button {
+      padding: 10px 16px; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    .btn-save { background: #2563eb; color: white; }
+    .btn-cancel { background: #e5e7eb; color: #111; }
+    .btn-done { background: #16a34a; color: white; margin-top: 8px; width: 100%; }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">📍 <b>Klepni kamkoliv na mapu</b> pro přidání úkolu</div>
+  <div id="map"></div>
+
+  <!-- Formulář pro nový pin -->
+  <div class="modal" id="taskModal">
+    <div class="modal-box">
+      <h3>Nový úkol na mapě</h3>
+      <input type="text" id="taskTitle" placeholder="Název úkolu (např. Koupit pečivo)" />
+      <textarea id="taskDesc" rows="3" placeholder="Co přesně se má udělat?"></textarea>
+      <div class="btns">
+        <button class="btn-cancel" onclick="closeModal()">Zrušit</button>
+        <button class="btn-save" onclick="saveTask()">Uložit pin</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Inicializace mapy (výchozí střed ČR)
+    const map = L.map('map', { zoomControl: false }).setView([49.8, 15.5], 7);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    // Zjištění aktuální polohy telefonu
+    map.locate({ setView: true, maxZoom: 15 });
+
+    let tasks = JSON.parse(localStorage.getItem('mapTasks') || '[]');
+    let markers = {};
+    let pendingLatLng = null;
+
+    // Vykreslení uložených pinů
+    function renderTasks() {
+      Object.values(markers).forEach(m => map.removeLayer(m));
+      markers = {};
+      tasks.forEach(task => {
+        const marker = L.marker([task.lat, task.lng]).addTo(map);
+        marker.bindPopup(`
+          <b>${task.title}</b><br/>
+          <span>${task.desc || ''}</span><br/>
+          <button class="btn-done" onclick="deleteTask('${task.id}')">✓ Hotovo (smazat)</button>
+        `);
+        markers[task.id] = marker;
+      });
+    }
+
+    // Kliknutí na mapu otevře zadání úkolu
+    map.on('click', (e) => {
+      pendingLatLng = e.latlng;
+      document.getElementById('taskTitle').value = '';
+      document.getElementById('taskDesc').value = '';
+      document.getElementById('taskModal').style.display = 'flex';
+    });
+
+    function closeModal() {
+      document.getElementById('taskModal').style.display = 'none';
+    }
+
+    function saveTask() {
+      const title = document.getElementById('taskTitle').value.trim();
+      const desc = document.getElementById('taskDesc').value.trim();
+      if (!title || !pendingLatLng) return;
+
+      tasks.push({
+        id: Date.now().toString(),
+        lat: pendingLatLng.lat,
+        lng: pendingLatLng.lng,
+        title,
+        desc
+      });
+      localStorage.setItem('mapTasks', JSON.stringify(tasks));
+      renderTasks();
+      closeModal();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(t => t.id !== id);
+      localStorage.setItem('mapTasks', JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    renderTasks();
+  </script>
+</body>
+</html>
