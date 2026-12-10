@@ -544,8 +544,8 @@
 
   <!-- Pravý dolní roh: herní ovládací prvky -->
   <div class="gta-controls">
-    <button class="gta-ctrl-btn" id="btnViewMode" style="display:none" onclick="toggleNavViewMode()">
-      <span class="gta-ctrl-label" id="lblViewMode">2D POHLED</span>
+    <button class="gta-ctrl-btn" id="btnViewMode" onclick="toggleViewMode()">
+      <span class="gta-ctrl-label" id="lblViewMode">3D POHLED</span>
       <span class="gta-ctrl-key">R3</span>
     </button>
     <button class="gta-ctrl-btn" id="btnCompass" onclick="toggleCompass()">
@@ -768,10 +768,18 @@
       const style = map.getStyle();
       if (!style || !style.layers) return;
 
+      let buildingSource = null;
+      let buildingSourceLayer = 'building';
+      let firstSymbolId = null;
+
       style.layers.forEach(layer => {
         const id = layer.id.toLowerCase();
         const type = layer.type;
-        if (id.startsWith('gta-route')) return;
+        if (id.startsWith('gta-')) return;
+
+        if (!firstSymbolId && type === 'symbol') {
+          firstSymbolId = layer.id;
+        }
 
         try {
           if (type === 'background') {
@@ -785,6 +793,10 @@
               map.setPaintProperty(layer.id, 'fill-color', '#c5cf9e');
               map.setPaintProperty(layer.id, 'fill-opacity', 0.85);
             } else if (id.includes('building')) {
+              if (!buildingSource && layer.source) {
+                buildingSource = layer.source;
+                buildingSourceLayer = layer['source-layer'] || 'building';
+              }
               map.setPaintProperty(layer.id, 'fill-color', '#9ea8b6');
               map.setPaintProperty(layer.id, 'fill-outline-color', '#8994a4');
               map.setPaintProperty(layer.id, 'fill-opacity', 0.9);
@@ -819,10 +831,74 @@
         } catch (e) {}
       });
 
+      // Přidání 3D plastických budov pro 3D režim (vyvýšených o 35 %)
+      if (buildingSource && !map.getLayer('gta-3d-buildings')) {
+        try {
+          map.setLight({
+            anchor: 'viewport',
+            color: '#ffffff',
+            intensity: 0.45,
+            position: [1.5, 180, 45]
+          });
+
+          map.addLayer({
+            id: 'gta-3d-buildings',
+            type: 'fill-extrusion',
+            source: buildingSource,
+            'source-layer': buildingSourceLayer,
+            minzoom: 13.5,
+            layout: {
+              visibility: map.getPitch() > 8 ? 'visible' : 'none'
+            },
+            paint: {
+              'fill-extrusion-color': [
+                'interpolate',
+                ['linear'],
+                ['to-number', ['coalesce', ['get', 'render_height'], ['get', 'height'], 10], 10],
+                0, '#9aa5b4',
+                25, '#aeb8c6',
+                60, '#c6cfdb'
+              ],
+              'fill-extrusion-height': [
+                '*',
+                ['to-number', ['coalesce', ['get', 'render_height'], ['get', 'height'], 10], 10],
+                1.35
+              ],
+              'fill-extrusion-base': [
+                'to-number',
+                ['coalesce', ['get', 'render_min_height'], ['get', 'min_height'], 0],
+                0
+              ],
+              'fill-extrusion-opacity': [
+                'interpolate',
+                ['linear'],
+                ['zoom'],
+                13.5, 0,
+                14.2, 0.92
+              ]
+            }
+          }, firstSymbolId || undefined);
+        } catch (e) {}
+      }
+
       ensureRouteLayers();
     }
 
     map.on('style.load', applyGta6Palette);
+
+    // Synchronizace 3D budov a popisku tlačítka R3 při změně náklonu mapy
+    function sync3DState() {
+      const pitched = map.getPitch() > 8;
+      if (map.getLayer('gta-3d-buildings')) {
+        map.setLayoutProperty('gta-3d-buildings', 'visibility', pitched ? 'visible' : 'none');
+      }
+      document.getElementById('lblViewMode').textContent = pitched ? '2D POHLED' : '3D POHLED';
+      if (navState.active) {
+        navState.is3D = pitched;
+      }
+    }
+
+    map.on('pitch', sync3DState);
 
     let fallbackUsed = false;
     map.on('error', (e) => {
@@ -925,22 +1001,16 @@
       let heading = null;
       const screenAngle = getScreenOrientationAngle();
 
-      // 1. iOS Safari (webkitCompassHeading je již absolutní sever)
       if (typeof event.webkitCompassHeading === 'number' && !isNaN(event.webkitCompassHeading)) {
         compassState.hasAbsolute = true;
         heading = event.webkitCompassHeading;
-      }
-      // 2. Android Chrome/Edge absolutní magnetometr
-      else if (event.type === 'deviceorientationabsolute' || event.absolute === true) {
+      } else if (event.type === 'deviceorientationabsolute' || event.absolute === true) {
         if (typeof event.alpha === 'number' && !isNaN(event.alpha)) {
           compassState.hasAbsolute = true;
           heading = (360 - event.alpha + screenAngle) % 360;
         }
-      }
-      // 3. Relativní senzor: ignorovat, pokud už máme absolutní (zabrání skákání)
-      else if (event.type === 'deviceorientation') {
+      } else if (event.type === 'deviceorientation') {
         if (compassState.hasAbsolute) return;
-        // Počkáme prvních 600 ms, zda dorazí deviceorientationabsolute
         if (Date.now() - compassState.startedAt < 600) return;
         if (typeof event.alpha === 'number' && !isNaN(event.alpha)) {
           heading = (360 - event.alpha + screenAngle) % 360;
@@ -950,7 +1020,6 @@
       if (heading === null) return;
       heading = (heading + 360) % 360;
 
-      // Vektorový dolnopropustný filtr (sin/cos vyhlazení proti magnetickému šumu)
       const rad = heading * Math.PI / 180;
       const sx = Math.sin(rad);
       const cy = Math.cos(rad);
@@ -959,14 +1028,13 @@
         compassState.vecX = sx;
         compassState.vecY = cy;
       } else {
-        const filterAlpha = 0.14; // Síla vyhlazení (menší = klidnější kompas)
+        const filterAlpha = 0.14;
         compassState.vecX = compassState.vecX * (1 - filterAlpha) + sx * filterAlpha;
         compassState.vecY = compassState.vecY * (1 - filterAlpha) + cy * filterAlpha;
       }
 
       const filteredAvg = (Math.atan2(compassState.vecX, compassState.vecY) * 180 / Math.PI + 360) % 360;
 
-      // Mrtvá zóna (Deadzone 2,8°): při stání na místě se drobné chvění ignoruje
       if (compassState.targetHeading === null) {
         compassState.targetHeading = filteredAvg;
       } else {
@@ -1207,7 +1275,7 @@
           map.easeTo(easeOpts);
         }
       } else if (firstLocationFix || centerMap) {
-        const jumpOpts = { center: [lng, lat], zoom: 14.5, pitch: 0 };
+        const jumpOpts = { center: [lng, lat], zoom: 14.5 };
         if (!compassState.enabled) jumpOpts.bearing = 0;
         map.jumpTo(jumpOpts);
         firstLocationFix = false;
@@ -1263,7 +1331,7 @@
         return;
       }
       if (lastUserCoords) {
-        const flyOpts = { center: [lastUserCoords.lng, lastUserCoords.lat], zoom: 15.5, pitch: 0, duration: 600 };
+        const flyOpts = { center: [lastUserCoords.lng, lastUserCoords.lat], zoom: 15.5, duration: 600 };
         if (!compassState.enabled) flyOpts.bearing = 0;
         map.flyTo(flyOpts);
       } else {
@@ -1459,24 +1527,38 @@
       } catch (e) {}
     }
 
-    function toggleNavViewMode() {
-      navState.is3D = !navState.is3D;
-      navState.followCamera = true;
-      compassState.userInteracting = false;
-      document.getElementById('lblViewMode').textContent = navState.is3D ? '2D POHLED' : '3D POHLED';
-      document.getElementById('lblRecenter').textContent = 'VYCENTR.';
-      if (lastUserCoords) {
-        const useCompassInNav = compassState.enabled && compassState.smoothHeading !== null && lastGpsSpeed < 2.22;
+    // Přepínání 2D / 3D pohledu (R3) na běžné mapě i během navigace
+    function toggleViewMode() {
+      const currently3D = map.getPitch() > 8;
+      const next3D = !currently3D;
+
+      if (navState.active) {
+        navState.is3D = next3D;
+        navState.followCamera = true;
+        compassState.userInteracting = false;
+        document.getElementById('lblRecenter').textContent = 'VYCENTR.';
+        if (lastUserCoords) {
+          const useCompassInNav = compassState.enabled && compassState.smoothHeading !== null && lastGpsSpeed < 2.22;
+          const flyOpts = {
+            center: [lastUserCoords.lng, lastUserCoords.lat],
+            zoom: next3D ? 17.2 : 15,
+            pitch: next3D ? 56 : 0,
+            duration: 600
+          };
+          if (!useCompassInNav) {
+            flyOpts.bearing = next3D ? currentHeading : 0;
+          }
+          map.flyTo(flyOpts);
+        }
+      } else {
         const flyOpts = {
-          center: [lastUserCoords.lng, lastUserCoords.lat],
-          zoom: navState.is3D ? 17.2 : 15,
-          pitch: navState.is3D ? 56 : 0,
+          pitch: next3D ? 55 : 0,
           duration: 600
         };
-        if (!useCompassInNav) {
-          flyOpts.bearing = navState.is3D ? currentHeading : 0;
+        if (next3D && map.getZoom() < 14.5) {
+          flyOpts.zoom = 15.5;
         }
-        map.flyTo(flyOpts);
+        map.easeTo(flyOpts);
       }
     }
 
@@ -1591,7 +1673,6 @@
         navState.followCamera = true;
         compassState.userInteracting = false;
         document.body.classList.add('nav-active');
-        document.getElementById('btnViewMode').style.display = 'flex';
         document.getElementById('lblViewMode').textContent = '2D POHLED';
         document.getElementById('btnAddPin').style.display = 'none';
         document.getElementById('btnOpenList').style.display = 'none';
@@ -1641,7 +1722,6 @@
       releaseWakeLock();
 
       document.body.classList.remove('nav-active');
-      document.getElementById('btnViewMode').style.display = 'none';
       document.getElementById('btnAddPin').style.display = 'flex';
       document.getElementById('btnOpenList').style.display = 'flex';
       document.getElementById('lblRecenter').textContent = 'VYCENTR.';
@@ -1656,6 +1736,8 @@
         };
         if (!compassState.enabled) flyOpts.bearing = 0;
         map.flyTo(flyOpts);
+      } else {
+        map.easeTo({ pitch: 0, duration: 500 });
       }
     }
 
