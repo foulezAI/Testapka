@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0d111a" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Mapové úkoly – Vice UI</title>
+  <title>Mapové úkoly – GTA 6 UI</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Oswald:wght@600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
   <style>
     :root {
       --gta-pink: #e879f9;
@@ -19,13 +19,9 @@
       --muted: #94a3b8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
-    body, html { height: 100%; width: 100%; overflow: hidden; background: #3693b8; color: var(--text); }
-    #map { height: 100%; width: 100%; z-index: 1; background: #3693b8; }
-
-    /* Barevné přeladění OpenStreetMap dlaždic do palety GTA 6 */
-    .gta-map-tiles {
-      filter: sepia(0.18) saturate(1.85) hue-rotate(-6deg) brightness(0.95) contrast(1.08);
-    }
+    body, html { height: 100%; width: 100%; overflow: hidden; background: #3898bd; color: var(--text); }
+    #map { height: 100%; width: 100%; z-index: 1; background: #3898bd; }
+    .maplibregl-ctrl-bottom-left, .maplibregl-ctrl-bottom-right { display: none !important; }
 
     /* Horní herní HUD lišta z GTA 6 */
     .gta-topbar {
@@ -138,23 +134,31 @@
       box-shadow: 0 0 0 1.5px #000000, 0 4px 10px rgba(0,0,0,0.65);
       display: flex; align-items: center; justify-content: center;
       color: #ffffff; font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 14px;
+      cursor: pointer;
     }
 
     /* Ikona obchodu / podniku na mapě */
     .gta-poi-blip {
-      width: 26px; height: 26px; border-radius: 4px;
-      border: 2px solid #ffffff;
+      width: 25px; height: 25px; border-radius: 4px;
+      border: 1.5px solid #ffffff;
       box-shadow: 0 0 0 1.5px #000000, 0 3px 8px rgba(0,0,0,0.7);
       display: flex; align-items: center; justify-content: center;
-      font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 13px;
-      line-height: 1;
+      font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 12px;
+      line-height: 1; cursor: pointer;
     }
 
-    /* Hráčův ukazatel na mapě */
+    /* Hráčův ukazatel na mapě (GTA radar prstenec + profilovka) */
+    .gta-player-radar {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: rgba(232, 121, 249, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+    }
     .gta-player-wrap {
-      width: 44px; height: 44px; border-radius: 50%;
+      width: 42px; height: 42px; border-radius: 50%;
       border: 2.5px solid #ffffff;
-      box-shadow: 0 0 0 2px #000000, 0 0 14px rgba(232, 121, 249, 0.7);
+      box-shadow: 0 0 0 2px #000000, 0 0 12px rgba(0, 0, 0, 0.6);
       overflow: hidden; background: #0f172a;
       display: flex; align-items: center; justify-content: center; font-size: 20px;
     }
@@ -166,6 +170,7 @@
       background: #16a34a; border: 2px solid #ffffff;
       box-shadow: 0 0 0 1.5px #000000, 0 4px 10px rgba(0,0,0,0.6);
       display: flex; align-items: center; justify-content: center; font-size: 15px;
+      cursor: pointer;
     }
 
     /* Překryvy a panely */
@@ -371,7 +376,7 @@
     </div>
   </div>
 
-  <!-- Mapa -->
+  <!-- Vektorová GTA 6 mapa -->
   <div id="map"></div>
 
   <!-- Pravý dolní roh: herní ovládací prvky -->
@@ -510,7 +515,7 @@
     </div>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <script>
     function updateClock() {
       const now = new Date();
@@ -521,21 +526,114 @@
     updateClock();
     setInterval(updateClock, 15000);
 
-    const map = L.map('map', { zoomControl: false }).setView([49.8, 15.5], 7);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap',
-      maxZoom: 19,
-      className: 'gta-map-tiles'
-    }).addTo(map);
+    // Záložní rastrový styl pro případ výpadku vektorového serveru
+    const fallbackRasterStyle = {
+      version: 8,
+      sources: {
+        osm: {
+          type: 'raster',
+          tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
+          tileSize: 256
+        }
+      },
+      layers: [{
+        id: 'osm-tiles',
+        type: 'raster',
+        source: 'osm',
+        paint: { 'raster-saturation': -0.35, 'raster-contrast': 0.1 }
+      }]
+    };
 
+    // Inicializace vektorové mapy (OpenFreeMap Positron -> přebarveno do GTA 6)
+    const map = new maplibregl.Map({
+      container: 'map',
+      style: 'https://tiles.openfreemap.org/styles/positron',
+      center: [15.5, 49.8],
+      zoom: 7,
+      dragRotate: false,
+      pitchWithRotate: false,
+      attributionControl: false
+    });
+    map.touchZoomRotate.disableRotation();
+
+    // Přebarvení každé vektorové vrstvy přesně do palety GTA 6 (Vice City / Leonida)
+    function applyGta6Palette() {
+      const style = map.getStyle();
+      if (!style || !style.layers) return;
+
+      style.layers.forEach(layer => {
+        const id = layer.id.toLowerCase();
+        const type = layer.type;
+
+        try {
+          if (type === 'background') {
+            map.setPaintProperty(layer.id, 'background-color', '#c3c9d1');
+          } else if (type === 'fill') {
+            if (id.includes('water')) {
+              map.setPaintProperty(layer.id, 'fill-color', '#3898bd');
+            } else if (id.includes('sand') || id.includes('beach')) {
+              map.setPaintProperty(layer.id, 'fill-color', '#e5cf8a');
+            } else if (id.includes('park') || id.includes('grass') || id.includes('wood') || id.includes('forest') || id.includes('nature') || id.includes('wetland')) {
+              map.setPaintProperty(layer.id, 'fill-color', '#c5cf9e');
+              map.setPaintProperty(layer.id, 'fill-opacity', 0.85);
+            } else if (id.includes('building')) {
+              map.setPaintProperty(layer.id, 'fill-color', '#9ea8b6');
+              map.setPaintProperty(layer.id, 'fill-outline-color', '#8994a4');
+              map.setPaintProperty(layer.id, 'fill-opacity', 0.9);
+            } else if (id.includes('landcover') || id.includes('landuse') || id.includes('residential') || id.includes('industrial') || id.includes('commercial') || id.includes('aeroway')) {
+              map.setPaintProperty(layer.id, 'fill-color', '#b8c0ca');
+              map.setPaintProperty(layer.id, 'fill-opacity', 0.65);
+            }
+          } else if (type === 'line') {
+            if (id.includes('waterway')) {
+              map.setPaintProperty(layer.id, 'line-color', '#3898bd');
+            } else if (id.includes('casing') || id.includes('outline')) {
+              map.setPaintProperty(layer.id, 'line-color', '#8d97a6');
+            } else if (id.includes('motorway') || id.includes('trunk') || id.includes('primary')) {
+              map.setPaintProperty(layer.id, 'line-color', '#f6ecc9');
+            } else if (id.includes('road') || id.includes('highway') || id.includes('bridge') || id.includes('tunnel') || id.includes('street') || id.includes('secondary') || id.includes('tertiary') || id.includes('minor') || id.includes('service') || id.includes('link')) {
+              map.setPaintProperty(layer.id, 'line-color', '#ffffff');
+            } else if (id.includes('rail')) {
+              map.setPaintProperty(layer.id, 'line-color', '#8c96a4');
+              map.setPaintProperty(layer.id, 'line-opacity', 0.55);
+            } else if (id.includes('boundary') || id.includes('border')) {
+              map.setPaintProperty(layer.id, 'line-color', '#ffffff');
+              map.setPaintProperty(layer.id, 'line-opacity', 0.7);
+            }
+          } else if (type === 'symbol') {
+            if (layer.layout && layer.layout['text-field']) {
+              map.setPaintProperty(layer.id, 'text-color', '#ffffff');
+              map.setPaintProperty(layer.id, 'text-halo-color', '#111827');
+              map.setPaintProperty(layer.id, 'text-halo-width', 1.8);
+              map.setPaintProperty(layer.id, 'text-halo-blur', 0.4);
+            }
+          }
+        } catch (e) {
+          // Některé vlastnosti nemusí u konkrétní vrstvy existovat
+        }
+      });
+    }
+
+    map.on('style.load', applyGta6Palette);
+
+    let fallbackUsed = false;
+    map.on('error', (e) => {
+      if (!fallbackUsed && e && e.error && String(e.error).includes('openfreemap')) {
+        fallbackUsed = true;
+        map.setStyle(fallbackRasterStyle);
+      }
+    });
+
+    // =========================================================
+    // PROFIL A GPS POLOHA HRÁČE
+    // =========================================================
     let userProfile = JSON.parse(localStorage.getItem('userProfileV1') || '{"name":"Já","avatarType":"emoji","avatarValue":"👤","home":null}');
     let tempAvatarType = userProfile.avatarType;
     let tempAvatarValue = userProfile.avatarValue;
 
     let userMarker = null;
-    let userCircle = null;
     let homeMarker = null;
-    let lastUserLatLng = null;
+    let lastUserCoords = null; // { lat, lng }
     let firstLocationFix = true;
     let pickingHomeMode = false;
     let currentFilter = 'all';
@@ -564,36 +662,30 @@
       return value || '👤';
     }
 
-    function createUserMapIcon() {
-      return L.divIcon({
-        className: '',
-        html: `<div class="gta-player-wrap">${getAvatarInnerHtml(userProfile.avatarType, userProfile.avatarValue)}</div>`,
-        iconSize: [44, 44],
-        iconAnchor: [22, 22],
-        popupAnchor: [0, -24]
+    function createUserMapElement() {
+      const wrap = document.createElement('div');
+      wrap.className = 'gta-player-radar';
+      wrap.innerHTML = `<div class="gta-player-wrap">${getAvatarInnerHtml(userProfile.avatarType, userProfile.avatarValue)}</div>`;
+      wrap.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openProfileSheet();
       });
+      return wrap;
     }
 
-    function updateUserPosition(lat, lng, accuracy = 50, centerMap = false) {
-      lastUserLatLng = L.latLng(lat, lng);
+    function updateUserPosition(lat, lng, centerMap = false) {
+      lastUserCoords = { lat, lng };
 
       if (!userMarker) {
-        userCircle = L.circle(lastUserLatLng, {
-          radius: accuracy / 2,
-          color: '#e879f9',
-          fillColor: '#e879f9',
-          fillOpacity: 0.14,
-          weight: 1.5
-        }).addTo(map);
-        userMarker = L.marker(lastUserLatLng, { icon: createUserMapIcon(), zIndexOffset: 1000 }).addTo(map);
-        userMarker.bindPopup(`<b>${userProfile.name || 'Hráč'}</b>`);
+        userMarker = new maplibregl.Marker({ element: createUserMapElement(), anchor: 'center' })
+          .setLngLat([lng, lat])
+          .addTo(map);
       } else {
-        userMarker.setLatLng(lastUserLatLng);
-        userCircle.setLatLng(lastUserLatLng).setRadius(accuracy / 2);
+        userMarker.setLngLat([lng, lat]);
       }
 
       if (firstLocationFix || centerMap) {
-        map.setView(lastUserLatLng, 14);
+        map.jumpTo({ center: [lng, lat], zoom: 14.5 });
         firstLocationFix = false;
         scheduleShopFetch();
       }
@@ -604,7 +696,7 @@
       showStatus('Zaměřuji GPS polohu...', false, 3500);
 
       navigator.geolocation.getCurrentPosition(
-        (pos) => updateUserPosition(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, forceCenter),
+        (pos) => updateUserPosition(pos.coords.latitude, pos.coords.longitude, forceCenter),
         (err) => {
           if (err.code === 1) {
             showStatus('Povol polohu v prohlížeči 🔒', false, 5000);
@@ -616,7 +708,7 @@
       );
 
       navigator.geolocation.watchPosition(
-        (pos) => updateUserPosition(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, false),
+        (pos) => updateUserPosition(pos.coords.latitude, pos.coords.longitude, false),
         () => {},
         { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 }
       );
@@ -625,8 +717,8 @@
     startTracking(true);
 
     function locateMe() {
-      if (lastUserLatLng) {
-        map.flyTo(lastUserLatLng, 15, { duration: 0.6 });
+      if (lastUserCoords) {
+        map.flyTo({ center: [lastUserCoords.lng, lastUserCoords.lat], zoom: 15.5, duration: 600 });
       } else {
         startTracking(true);
       }
@@ -636,25 +728,28 @@
       document.getElementById('headerAvatar').innerHTML = getAvatarInnerHtml(userProfile.avatarType, userProfile.avatarValue);
       document.getElementById('headerName').textContent = userProfile.name || 'JÁ';
 
-      if (userMarker) {
-        userMarker.setIcon(createUserMapIcon());
-        userMarker.setPopupContent(`<b>${userProfile.name || 'Hráč'}</b>`);
+      if (userMarker && lastUserCoords) {
+        userMarker.remove();
+        userMarker = new maplibregl.Marker({ element: createUserMapElement(), anchor: 'center' })
+          .setLngLat([lastUserCoords.lng, lastUserCoords.lat])
+          .addTo(map);
       }
 
       if (homeMarker) {
-        map.removeLayer(homeMarker);
+        homeMarker.remove();
         homeMarker = null;
       }
       if (userProfile.home) {
-        const homeIcon = L.divIcon({
-          className: '',
-          html: '<div class="gta-home-blip">🏠</div>',
-          iconSize: [30, 30],
-          iconAnchor: [15, 15],
-          popupAnchor: [0, -16]
+        const homeEl = document.createElement('div');
+        homeEl.className = 'gta-home-blip';
+        homeEl.textContent = '🏠';
+        homeEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openProfileSheet();
         });
-        homeMarker = L.marker([userProfile.home.lat, userProfile.home.lng], { icon: homeIcon }).addTo(map);
-        homeMarker.bindPopup(`<b>🏠 Domov</b><br/><span style="font-size:12px;">${userProfile.name || 'Hráč'}</span>`);
+        homeMarker = new maplibregl.Marker({ element: homeEl, anchor: 'center' })
+          .setLngLat([userProfile.home.lng, userProfile.home.lat])
+          .addTo(map);
       }
     }
 
@@ -709,11 +804,11 @@
     }
 
     function setHomeToCurrentGPS() {
-      if (!lastUserLatLng) {
+      if (!lastUserCoords) {
         alert('GPS se ještě zaměřuje. Zkus vybrat domov kliknutím na mapu.');
         return;
       }
-      userProfile.home = { lat: lastUserLatLng.lat, lng: lastUserLatLng.lng };
+      userProfile.home = { lat: lastUserCoords.lat, lng: lastUserCoords.lng };
       updateHomeStatusText();
       updateProfileUI();
     }
@@ -743,7 +838,7 @@
     // OBCHODY A PODNIKY Z OPENSTREETMAP (Kaufland, Lidl, Albert...)
     // =========================================================
     let shopsEnabled = true;
-    const shopLayer = L.layerGroup().addTo(map);
+    let shopMarkers = [];
     const loadedShopIds = new Set();
     let shopFetchTimer = null;
 
@@ -752,12 +847,12 @@
       const btn = document.getElementById('toggleShopsBtn');
       if (shopsEnabled) {
         btn.classList.add('shop-on');
-        map.addLayer(shopLayer);
+        shopMarkers.forEach(m => m.addTo(map));
         scheduleShopFetch();
         showStatus('🏪 Obchody zapnuty', false, 2000);
       } else {
         btn.classList.remove('shop-on');
-        map.removeLayer(shopLayer);
+        shopMarkers.forEach(m => m.remove());
         showStatus('🏪 Obchody skryty', false, 2000);
       }
     }
@@ -821,7 +916,7 @@
       document.getElementById('shopAddTaskBtn').onclick = () => {
         closeAll();
         selectColor(document.querySelector('.color-chip[data-color="#3b82f6"]'));
-        openCreateAt(L.latLng(shopData.lat, shopData.lng), shopData.name);
+        openCreateAt({ lat: shopData.lat, lng: shopData.lng }, shopData.name);
       };
 
       document.getElementById('shopOverlay').classList.add('open');
@@ -886,19 +981,20 @@
         const street = [tags['addr:street'], tags['addr:housenumber']].filter(Boolean).join(' ');
         const address = [street, tags['addr:city']].filter(Boolean).join(', ');
 
-        const icon = L.divIcon({
-          className: '',
-          html: `<div class="gta-poi-blip" style="background:${style.bg};color:${style.fg};">${style.label}</div>`,
-          iconSize: [26, 26],
-          iconAnchor: [13, 13]
-        });
-
-        const marker = L.marker([lat, lng], { icon, zIndexOffset: 100 });
-        marker.on('click', (e) => {
-          L.DomEvent.stopPropagation(e);
+        const elDiv = document.createElement('div');
+        elDiv.className = 'gta-poi-blip';
+        elDiv.style.background = style.bg;
+        elDiv.style.color = style.fg;
+        elDiv.textContent = style.label;
+        elDiv.addEventListener('click', (e) => {
+          e.stopPropagation();
           openShopSheet({ name: displayName, lat, lng, style, address });
         });
-        shopLayer.addLayer(marker);
+
+        const marker = new maplibregl.Marker({ element: elDiv, anchor: 'center' })
+          .setLngLat([lng, lat]);
+        if (shopsEnabled) marker.addTo(map);
+        shopMarkers.push(marker);
       });
 
       if (!pickingHomeMode) {
@@ -922,20 +1018,9 @@
     // ÚKOLY A HERNÍ BLIPY NA MAPĚ
     // =========================================================
     let tasks = JSON.parse(localStorage.getItem('mapTasksV2') || '[]');
-    let markers = {};
-    let pendingLatLng = null;
+    let taskMarkers = [];
+    let pendingCoords = null;
     let selectedColor = '#ec4899';
-
-    function createBlipIcon(task) {
-      const color = task.color || '#ec4899';
-      const initial = (task.title || '!').trim().charAt(0).toUpperCase();
-      return L.divIcon({
-        className: '',
-        html: `<div class="gta-blip" style="background:${color};">${initial}</div>`,
-        iconSize: [28, 28],
-        iconAnchor: [14, 14]
-      });
-    }
 
     function setFilter(filterVal, btnEl) {
       currentFilter = filterVal;
@@ -945,8 +1030,8 @@
     }
 
     function renderTasks() {
-      Object.values(markers).forEach(m => map.removeLayer(m));
-      markers = {};
+      taskMarkers.forEach(m => m.remove());
+      taskMarkers = [];
       document.getElementById('taskCount').textContent = tasks.length;
 
       const visibleTasks = currentFilter === 'all'
@@ -954,17 +1039,27 @@
         : tasks.filter(t => (t.color || '#ec4899') === currentFilter);
 
       visibleTasks.forEach(task => {
-        const marker = L.marker([task.lat, task.lng], {
-          icon: createBlipIcon(task),
-          zIndexOffset: 500
-        }).addTo(map);
-        marker.on('click', () => openDetailSheet(task));
-        markers[task.id] = marker;
+        const color = task.color || '#ec4899';
+        const initial = (task.title || '!').trim().charAt(0).toUpperCase();
+
+        const elDiv = document.createElement('div');
+        elDiv.className = 'gta-blip';
+        elDiv.style.background = color;
+        elDiv.textContent = initial;
+        elDiv.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openDetailSheet(task);
+        });
+
+        const marker = new maplibregl.Marker({ element: elDiv, anchor: 'center' })
+          .setLngLat([task.lng, task.lat])
+          .addTo(map);
+        taskMarkers.push(marker);
       });
     }
 
-    function openCreateAt(latlng, prefillTitle = '') {
-      pendingLatLng = latlng;
+    function openCreateAt(coords, prefillTitle = '') {
+      pendingCoords = coords;
       document.getElementById('taskTitle').value = prefillTitle;
       document.getElementById('taskDesc').value = '';
       document.getElementById('createOverlay').classList.add('open');
@@ -972,19 +1067,20 @@
     }
 
     function addMarkerAtCenter() {
-      openCreateAt(map.getCenter());
+      const c = map.getCenter();
+      openCreateAt({ lat: c.lat, lng: c.lng });
     }
 
     map.on('click', (e) => {
       if (pickingHomeMode) {
-        userProfile.home = { lat: e.latlng.lat, lng: e.latlng.lng };
+        userProfile.home = { lat: e.lngLat.lat, lng: e.lngLat.lng };
         localStorage.setItem('userProfileV1', JSON.stringify(userProfile));
         cancelPickHome();
         updateProfileUI();
         openProfileSheet();
         return;
       }
-      openCreateAt(e.latlng);
+      openCreateAt({ lat: e.lngLat.lat, lng: e.lngLat.lng });
     });
 
     function selectColor(el) {
@@ -997,12 +1093,12 @@
     function saveTask() {
       const title = document.getElementById('taskTitle').value.trim();
       const desc = document.getElementById('taskDesc').value.trim();
-      if (!title || !pendingLatLng) return;
+      if (!title || !pendingCoords) return;
 
       const newTask = {
         id: Date.now().toString(),
-        lat: pendingLatLng.lat,
-        lng: pendingLatLng.lng,
+        lat: pendingCoords.lat,
+        lng: pendingCoords.lng,
         title,
         desc,
         color: selectedColor,
@@ -1071,7 +1167,7 @@
       const task = tasks.find(t => t.id === id);
       if (!task) return;
       closeAll();
-      map.flyTo([task.lat, task.lng], 16, { duration: 0.8 });
+      map.flyTo({ center: [task.lng, task.lat], zoom: 16, duration: 800 });
     }
 
     function closeSheets(e) {
