@@ -22,7 +22,7 @@
     body, html { height: 100%; width: 100%; overflow: hidden; background: #3693b8; color: var(--text); }
     #map { height: 100%; width: 100%; z-index: 1; background: #3693b8; }
 
-    /* Barevné přeladění OpenStreetMap dlaždic do palety GTA 6 (tyrkysová voda + písková pevnina) */
+    /* Barevné přeladění OpenStreetMap dlaždic do palety GTA 6 */
     .gta-map-tiles {
       filter: sepia(0.18) saturate(1.85) hue-rotate(-6deg) brightness(0.95) contrast(1.08);
     }
@@ -87,7 +87,7 @@
       display: flex; align-items: center; justify-content: center; font-size: 16px;
     }
     .legend-item.active { background: #ffffff; color: #0f172a; }
-    .legend-item.shop-on { background: rgba(56, 189, 248, 0.22); border: 1px solid #38bdf8; }
+    .legend-item.shop-on { background: rgba(56, 189, 248, 0.25); border: 1px solid #38bdf8; }
     .legend-dot { width: 10px; height: 10px; border-radius: 2px; border: 1.5px solid #000; }
 
     /* Stavový proužek nahoře */
@@ -96,11 +96,11 @@
       pointer-events: none; display: flex; justify-content: center;
     }
     .gta-status-pill {
-      background: rgba(10, 14, 24, 0.88); color: #e2e8f0;
+      background: rgba(10, 14, 24, 0.9); color: #e2e8f0;
       font-size: 12px; padding: 5px 12px; border-radius: 2px;
       border-left: 3px solid var(--gta-pink);
       pointer-events: auto; display: flex; align-items: center; gap: 8px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
     }
     .gta-status-pill.hidden { display: none; }
     .gta-status-pill button {
@@ -144,7 +144,7 @@
     .gta-poi-blip {
       width: 26px; height: 26px; border-radius: 4px;
       border: 2px solid #ffffff;
-      box-shadow: 0 0 0 1.5px #000000, 0 3px 8px rgba(0,0,0,0.65);
+      box-shadow: 0 0 0 1.5px #000000, 0 3px 8px rgba(0,0,0,0.7);
       display: flex; align-items: center; justify-content: center;
       font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 13px;
       line-height: 1;
@@ -521,7 +521,6 @@
     updateClock();
     setInterval(updateClock, 15000);
 
-    // Ověřené OpenStreetMap dlaždice bez API klíče + GTA 6 barevný filtr
     const map = L.map('map', { zoomControl: false }).setView([49.8, 15.5], 7);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap',
@@ -594,7 +593,7 @@
       }
 
       if (firstLocationFix || centerMap) {
-        map.setView(lastUserLatLng, 15);
+        map.setView(lastUserLatLng, 14);
         firstLocationFix = false;
         scheduleShopFetch();
       }
@@ -627,7 +626,7 @@
 
     function locateMe() {
       if (lastUserLatLng) {
-        map.flyTo(lastUserLatLng, 16, { duration: 0.6 });
+        map.flyTo(lastUserLatLng, 15, { duration: 0.6 });
       } else {
         startTracking(true);
       }
@@ -763,8 +762,8 @@
       }
     }
 
-    function getBrandStyle(tags) {
-      const rawName = (tags.name || tags.brand || '').toLowerCase();
+    function getBrandStyle(tags, displayName) {
+      const rawName = (displayName + ' ' + (tags.brand || '')).toLowerCase();
       const shop = tags.shop || '';
       const amenity = tags.amenity || '';
 
@@ -779,7 +778,7 @@
       if (rawName.includes('datart')) return { label: 'D', bg: '#e30613', fg: '#ffffff', cat: 'Elektro DATART' };
       if (rawName.includes('alza')) return { label: 'A', bg: '#009444', fg: '#ffffff', cat: 'Alza / AlzaBox' };
       if (rawName.includes('rossmann')) return { label: 'R', bg: '#c8102e', fg: '#ffffff', cat: 'Drogerie Rossmann' };
-      if (rawName === 'dm' || rawName.includes('dm drogerie')) return { label: 'dm', bg: '#1d3c78', fg: '#ffffff', cat: 'Drogerie dm' };
+      if (rawName === 'dm' || rawName.includes('dm drogerie') || rawName.startsWith('dm ')) return { label: 'dm', bg: '#1d3c78', fg: '#ffffff', cat: 'Drogerie dm' };
       if (rawName.includes('teta')) return { label: 'T', bg: '#e6007e', fg: '#ffffff', cat: 'Drogerie Teta' };
       if (rawName.includes('dr. max') || rawName.includes('drmax')) return { label: '✚', bg: '#008c3a', fg: '#ffffff', cat: 'Lékárna Dr.Max' };
       if (rawName.includes('benu')) return { label: '✚', bg: '#7ab800', fg: '#ffffff', cat: 'Lékárna BENU' };
@@ -831,15 +830,15 @@
     async function queryOverpass(query) {
       const endpoints = [
         'https://overpass-api.de/api/interpreter',
-        'https://overpass.kumi.systems/api/interpreter'
+        'https://overpass.private.coffee/api/interpreter',
+        'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
       ];
       for (const url of endpoints) {
         try {
           const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 9000);
-          const res = await fetch(url, {
-            method: 'POST',
-            body: 'data=' + encodeURIComponent(query),
+          const timer = setTimeout(() => controller.abort(), 14000);
+          const res = await fetch(`${url}?data=${encodeURIComponent(query)}`, {
+            method: 'GET',
             signal: controller.signal
           });
           clearTimeout(timer);
@@ -853,25 +852,20 @@
 
     async function fetchShopsInView() {
       if (!shopsEnabled) return;
-      if (map.getZoom() < 13) {
+      if (map.getZoom() < 12) {
         if (!pickingHomeMode) showStatus('🔍 Přibliž mapu pro zobrazení obchodů', false, 2500);
         return;
       }
 
-      if (!pickingHomeMode) showStatus('🏪 Načítám obchody v okolí...', false);
+      if (!pickingHomeMode) showStatus('🏪 Hledám obchody v okolí...', false);
 
       const b = map.getBounds();
-      const bbox = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
-      const query = `[out:json][timeout:10];(
-        node["shop"]["name"](${bbox});
-        way["shop"]["name"](${bbox});
-        node["amenity"~"^(fast_food|restaurant|cafe|pharmacy|fuel)$"]["name"](${bbox});
-        way["amenity"~"^(fast_food|restaurant|cafe|pharmacy|fuel)$"]["name"](${bbox});
-      );out center 100;`;
+      const bbox = `${b.getSouth().toFixed(5)},${b.getWest().toFixed(5)},${b.getNorth().toFixed(5)},${b.getEast().toFixed(5)}`;
+      const query = `[out:json][timeout:15];(nwr["shop"](${bbox});nwr["amenity"~"^(fast_food|restaurant|cafe|pharmacy|fuel)$"](${bbox}););out center 150;`;
 
       const data = await queryOverpass(query);
       if (!data) {
-        if (!pickingHomeMode) hideStatus();
+        if (!pickingHomeMode) showStatus('⚠️ Server obchodů je zaneprázdněn, zkus posunout mapu', false, 3500);
         return;
       }
 
@@ -883,11 +877,12 @@
         const lat = el.lat || (el.center && el.center.lat);
         const lng = el.lon || (el.center && el.center.lon);
         const tags = el.tags || {};
-        if (!lat || !lng || !tags.name) return;
+        const displayName = tags.name || tags.brand || tags.operator;
+        if (!lat || !lng || !displayName) return;
 
         loadedShopIds.add(uid);
         addedCount++;
-        const style = getBrandStyle(tags);
+        const style = getBrandStyle(tags, displayName);
         const street = [tags['addr:street'], tags['addr:housenumber']].filter(Boolean).join(' ');
         const address = [street, tags['addr:city']].filter(Boolean).join(', ');
 
@@ -901,14 +896,14 @@
         const marker = L.marker([lat, lng], { icon, zIndexOffset: 100 });
         marker.on('click', (e) => {
           L.DomEvent.stopPropagation(e);
-          openShopSheet({ name: tags.name, lat, lng, style, address });
+          openShopSheet({ name: displayName, lat, lng, style, address });
         });
         shopLayer.addLayer(marker);
       });
 
       if (!pickingHomeMode) {
         if (addedCount > 0) {
-          showStatus(`🏪 Načteno ${addedCount} obchodů`, false, 2000);
+          showStatus(`🏪 Načteno ${addedCount} obchodů`, false, 2200);
         } else {
           hideStatus();
         }
@@ -917,7 +912,7 @@
 
     function scheduleShopFetch() {
       clearTimeout(shopFetchTimer);
-      shopFetchTimer = setTimeout(fetchShopsInView, 500);
+      shopFetchTimer = setTimeout(fetchShopsInView, 550);
     }
 
     map.on('moveend', scheduleShopFetch);
