@@ -22,9 +22,9 @@
     body, html { height: 100%; width: 100%; overflow: hidden; background: #3693b8; color: var(--text); }
     #map { height: 100%; width: 100%; z-index: 1; background: #3693b8; }
 
-    /* Barevné přeladění dlaždic mapy do palety GTA 6 */
+    /* Barevné přeladění OpenStreetMap dlaždic do palety GTA 6 (tyrkysová voda + písková pevnina) */
     .gta-map-tiles {
-      filter: sepia(0.28) saturate(1.75) hue-rotate(162deg) brightness(0.96) contrast(1.08);
+      filter: sepia(0.18) saturate(1.85) hue-rotate(-6deg) brightness(0.95) contrast(1.08);
     }
 
     /* Horní herní HUD lišta z GTA 6 */
@@ -96,7 +96,7 @@
       pointer-events: none; display: flex; justify-content: center;
     }
     .gta-status-pill {
-      background: rgba(10, 14, 24, 0.85); color: #e2e8f0;
+      background: rgba(10, 14, 24, 0.88); color: #e2e8f0;
       font-size: 12px; padding: 5px 12px; border-radius: 2px;
       border-left: 3px solid var(--gta-pink);
       pointer-events: auto; display: flex; align-items: center; gap: 8px;
@@ -140,13 +140,13 @@
       color: #ffffff; font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 14px;
     }
 
-    /* Ikona obchodu / podniku na mapě (GTA POI blip) */
+    /* Ikona obchodu / podniku na mapě */
     .gta-poi-blip {
-      width: 24px; height: 24px; border-radius: 4px;
-      border: 1.5px solid #ffffff;
-      box-shadow: 0 0 0 1.5px #000000, 0 2px 6px rgba(0,0,0,0.55);
+      width: 26px; height: 26px; border-radius: 4px;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1.5px #000000, 0 3px 8px rgba(0,0,0,0.65);
       display: flex; align-items: center; justify-content: center;
-      font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 12px;
+      font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 13px;
       line-height: 1;
     }
 
@@ -437,7 +437,7 @@
     </div>
   </div>
 
-  <!-- 2b. Detail obchodu / podniku (GTA 6 karta s rychlým zadáním úkolu) -->
+  <!-- 2b. Detail obchodu / podniku -->
   <div class="overlay mission-overlay" id="shopOverlay" onclick="closeSheets(event)">
     <div class="mission-card" id="shopCard" onclick="event.stopPropagation()">
       <div class="mission-header">
@@ -521,8 +521,9 @@
     updateClock();
     setInterval(updateClock, 15000);
 
+    // Ověřené OpenStreetMap dlaždice bez API klíče + GTA 6 barevný filtr
     const map = L.map('map', { zoomControl: false }).setView([49.8, 15.5], 7);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap',
       maxZoom: 19,
       className: 'gta-map-tiles'
@@ -539,18 +540,21 @@
     let firstLocationFix = true;
     let pickingHomeMode = false;
     let currentFilter = 'all';
+    let statusHideTimer = null;
 
     function showStatus(msg, showCancel = false, autoHideMs = 0) {
+      clearTimeout(statusHideTimer);
       const pill = document.getElementById('statusPill');
       document.getElementById('statusText').textContent = msg;
       document.getElementById('statusCancelBtn').style.display = showCancel ? 'inline-block' : 'none';
       pill.classList.remove('hidden');
       if (autoHideMs > 0) {
-        setTimeout(() => pill.classList.add('hidden'), autoHideMs);
+        statusHideTimer = setTimeout(() => pill.classList.add('hidden'), autoHideMs);
       }
     }
 
     function hideStatus() {
+      clearTimeout(statusHideTimer);
       document.getElementById('statusPill').classList.add('hidden');
     }
 
@@ -573,7 +577,6 @@
 
     function updateUserPosition(lat, lng, accuracy = 50, centerMap = false) {
       lastUserLatLng = L.latLng(lat, lng);
-      if (!pickingHomeMode) hideStatus();
 
       if (!userMarker) {
         userCircle = L.circle(lastUserLatLng, {
@@ -591,14 +594,15 @@
       }
 
       if (firstLocationFix || centerMap) {
-        map.flyTo(lastUserLatLng, 15, { duration: 0.6 });
+        map.setView(lastUserLatLng, 15);
         firstLocationFix = false;
+        scheduleShopFetch();
       }
     }
 
     function startTracking(forceCenter = false) {
       if (!navigator.geolocation) return;
-      showStatus('Zaměřuji GPS polohu...', false);
+      showStatus('Zaměřuji GPS polohu...', false, 3500);
 
       navigator.geolocation.getCurrentPosition(
         (pos) => updateUserPosition(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, forceCenter),
@@ -764,7 +768,6 @@
       const shop = tags.shop || '';
       const amenity = tags.amenity || '';
 
-      // Známé české řetězce s vlastní barvou a písmenem
       if (rawName.includes('kaufland')) return { label: 'K', bg: '#e10915', fg: '#ffffff', cat: 'Supermarket Kaufland' };
       if (rawName.includes('lidl')) return { label: 'L', bg: '#0050aa', fg: '#fff000', cat: 'Supermarket Lidl' };
       if (rawName.includes('albert')) return { label: 'A', bg: '#0072ce', fg: '#ffffff', cat: 'Supermarket Albert' };
@@ -786,7 +789,6 @@
       if (rawName.includes('mol')) return { label: '⛽', bg: '#008c45', fg: '#ffffff', cat: 'Čerpací stanice MOL' };
       if (rawName.includes('shell')) return { label: '⛽', bg: '#fbce07', fg: '#dd1d21', cat: 'Čerpací stanice Shell' };
 
-      // Obecné kategorie obchodů a služeb
       if (shop === 'supermarket' || shop === 'convenience') return { label: '🛒', bg: '#0284c7', fg: '#ffffff', cat: 'Potraviny / Supermarket' };
       if (shop === 'electronics' || shop === 'mobile_phone' || shop === 'computer') return { label: '🔌', bg: '#4f46e5', fg: '#ffffff', cat: 'Elektro / Technika' };
       if (shop === 'chemist' || shop === 'cosmetics') return { label: '🧴', bg: '#db2777', fg: '#ffffff', cat: 'Drogerie' };
@@ -826,8 +828,37 @@
       document.getElementById('shopOverlay').classList.add('open');
     }
 
+    async function queryOverpass(query) {
+      const endpoints = [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter'
+      ];
+      for (const url of endpoints) {
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 9000);
+          const res = await fetch(url, {
+            method: 'POST',
+            body: 'data=' + encodeURIComponent(query),
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          if (res.ok) return await res.json();
+        } catch (e) {
+          // Zkusí další server
+        }
+      }
+      return null;
+    }
+
     async function fetchShopsInView() {
-      if (!shopsEnabled || map.getZoom() < 14) return;
+      if (!shopsEnabled) return;
+      if (map.getZoom() < 13) {
+        if (!pickingHomeMode) showStatus('🔍 Přibliž mapu pro zobrazení obchodů', false, 2500);
+        return;
+      }
+
+      if (!pickingHomeMode) showStatus('🏪 Načítám obchody v okolí...', false);
 
       const b = map.getBounds();
       const bbox = `${b.getSouth()},${b.getWest()},${b.getNorth()},${b.getEast()}`;
@@ -836,52 +867,57 @@
         way["shop"]["name"](${bbox});
         node["amenity"~"^(fast_food|restaurant|cafe|pharmacy|fuel)$"]["name"](${bbox});
         way["amenity"~"^(fast_food|restaurant|cafe|pharmacy|fuel)$"]["name"](${bbox});
-      );out center 85;`;
+      );out center 100;`;
 
-      try {
-        const res = await fetch('https://overpass-api.de/api/interpreter', {
-          method: 'POST',
-          body: 'data=' + encodeURIComponent(query)
+      const data = await queryOverpass(query);
+      if (!data) {
+        if (!pickingHomeMode) hideStatus();
+        return;
+      }
+
+      let addedCount = 0;
+      (data.elements || []).forEach(el => {
+        const uid = `${el.type}_${el.id}`;
+        if (loadedShopIds.has(uid)) return;
+
+        const lat = el.lat || (el.center && el.center.lat);
+        const lng = el.lon || (el.center && el.center.lon);
+        const tags = el.tags || {};
+        if (!lat || !lng || !tags.name) return;
+
+        loadedShopIds.add(uid);
+        addedCount++;
+        const style = getBrandStyle(tags);
+        const street = [tags['addr:street'], tags['addr:housenumber']].filter(Boolean).join(' ');
+        const address = [street, tags['addr:city']].filter(Boolean).join(', ');
+
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="gta-poi-blip" style="background:${style.bg};color:${style.fg};">${style.label}</div>`,
+          iconSize: [26, 26],
+          iconAnchor: [13, 13]
         });
-        if (!res.ok) return;
-        const data = await res.json();
 
-        (data.elements || []).forEach(el => {
-          const uid = `${el.type}_${el.id}`;
-          if (loadedShopIds.has(uid)) return;
-
-          const lat = el.lat || (el.center && el.center.lat);
-          const lng = el.lon || (el.center && el.center.lon);
-          const tags = el.tags || {};
-          if (!lat || !lng || !tags.name) return;
-
-          loadedShopIds.add(uid);
-          const style = getBrandStyle(tags);
-          const street = [tags['addr:street'], tags['addr:housenumber']].filter(Boolean).join(' ');
-          const address = [street, tags['addr:city']].filter(Boolean).join(', ');
-
-          const icon = L.divIcon({
-            className: '',
-            html: `<div class="gta-poi-blip" style="background:${style.bg};color:${style.fg};">${style.label}</div>`,
-            iconSize: [24, 24],
-            iconAnchor: [12, 12]
-          });
-
-          const marker = L.marker([lat, lng], { icon, zIndexOffset: -100 });
-          marker.on('click', (e) => {
-            L.DomEvent.stopPropagation(e);
-            openShopSheet({ name: tags.name, lat, lng, style, address });
-          });
-          shopLayer.addLayer(marker);
+        const marker = L.marker([lat, lng], { icon, zIndexOffset: 100 });
+        marker.on('click', (e) => {
+          L.DomEvent.stopPropagation(e);
+          openShopSheet({ name: tags.name, lat, lng, style, address });
         });
-      } catch (e) {
-        // Při výpadku Overpass API tiše přeskočíme bez rušení uživatele
+        shopLayer.addLayer(marker);
+      });
+
+      if (!pickingHomeMode) {
+        if (addedCount > 0) {
+          showStatus(`🏪 Načteno ${addedCount} obchodů`, false, 2000);
+        } else {
+          hideStatus();
+        }
       }
     }
 
     function scheduleShopFetch() {
       clearTimeout(shopFetchTimer);
-      shopFetchTimer = setTimeout(fetchShopsInView, 650);
+      shopFetchTimer = setTimeout(fetchShopsInView, 500);
     }
 
     map.on('moveend', scheduleShopFetch);
