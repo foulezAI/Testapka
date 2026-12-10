@@ -23,13 +23,35 @@
     .top-pill {
       position: fixed; top: 14px; left: 14px; right: 14px; z-index: 1000;
       background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(8px);
-      padding: 12px 16px; border-radius: 16px;
+      padding: 10px 14px; border-radius: 18px;
       box-shadow: 0 4px 20px rgba(0,0,0,0.12);
-      display: flex; align-items: center; justify-content: space-between;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
     }
-    .top-pill-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+    .top-pill-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
     .top-pill-hint { font-size: 12px; color: var(--muted); }
-    .badge { background: var(--primary); color: white; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; }
+    .top-right { display: flex; align-items: center; gap: 8px; }
+    .badge { background: var(--primary); color: white; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 99px; }
+
+    /* Tlačítko profilu v horní liště */
+    .profile-btn {
+      width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--primary);
+      background: var(--surface); overflow: hidden; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 18px; padding: 0;
+    }
+    .profile-btn img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Režim výběru domova na mapě */
+    .pick-banner {
+      display: none; position: fixed; top: 82px; left: 14px; right: 14px; z-index: 1000;
+      background: #111827; color: white; padding: 12px 16px; border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.25); font-size: 13px;
+      align-items: center; justify-content: space-between;
+    }
+    .pick-banner.active { display: flex; }
+    .pick-banner button {
+      background: rgba(255,255,255,0.2); border: none; color: white;
+      padding: 6px 10px; border-radius: 8px; font-weight: 600; font-size: 12px; cursor: pointer;
+    }
 
     /* Plovoucí tlačítka vpravo dole */
     .fab-group {
@@ -46,7 +68,25 @@
     .fab:active { transform: scale(0.94); }
     .fab-primary { background: var(--primary); color: white; }
 
-    /* Bottom Sheet (vysouvací panel zespodu) */
+    /* Avatar uživatele na mapě */
+    .map-avatar {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 3px solid #2563eb; background: #ffffff;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.25), 0 4px 10px rgba(0,0,0,0.35);
+      overflow: hidden; display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    .map-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* Ikona domova na mapě */
+    .map-home {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: #111827; border: 3px solid #ffffff;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.35);
+      display: flex; align-items: center; justify-content: center; font-size: 18px;
+    }
+
+    /* Bottom Sheet */
     .overlay {
       display: none; position: fixed; inset: 0; z-index: 2000;
       background: rgba(0,0,0,0.4); backdrop-filter: blur(2px);
@@ -58,20 +98,54 @@
       border-radius: 24px 24px 0 0; padding: 12px 20px 28px;
       box-shadow: 0 -8px 30px rgba(0,0,0,0.18);
       animation: slideUp 0.22s ease-out;
-      max-height: 82vh; overflow-y: auto;
+      max-height: 85vh; overflow-y: auto;
     }
     @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
     .handle { width: 40px; height: 4px; background: #d1d5db; border-radius: 99px; margin: 0 auto 16px; }
     .sheet h3 { font-size: 18px; margin-bottom: 14px; }
 
     /* Formulářové prvky */
-    .field { margin-bottom: 12px; }
+    .field { margin-bottom: 14px; }
     .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
-    input, textarea {
+    input[type="text"], textarea {
       width: 100%; padding: 13px 14px; border: 1.5px solid #e5e7eb; background: var(--surface);
       border-radius: 12px; font-size: 16px; outline: none; transition: border-color 0.15s;
     }
-    input:focus, textarea:focus { border-color: var(--primary); background: #fff; }
+    input[type="text"]:focus, textarea:focus { border-color: var(--primary); background: #fff; }
+
+    /* Úprava profilovky v menu */
+    .avatar-editor {
+      display: flex; align-items: center; gap: 16px; margin-bottom: 16px;
+      background: var(--surface); padding: 12px; border-radius: 16px;
+    }
+    .avatar-preview {
+      width: 68px; height: 68px; border-radius: 50%; border: 3px solid var(--primary);
+      background: white; overflow: hidden; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 32px;
+    }
+    .avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .avatar-actions { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .upload-label {
+      display: inline-block; text-align: center; background: var(--primary); color: white;
+      padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .preset-row { display: flex; gap: 6px; }
+    .preset-btn {
+      flex: 1; padding: 6px; border: 1px solid #d1d5db; background: white;
+      border-radius: 8px; font-size: 16px; cursor: pointer;
+    }
+
+    /* Sekce domova v profilu */
+    .home-box {
+      background: var(--surface); padding: 12px; border-radius: 14px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .home-status { font-size: 13px; color: var(--text); font-weight: 500; }
+    .home-btns { display: flex; gap: 8px; }
+    .btn-small {
+      flex: 1; padding: 10px 8px; border: none; border-radius: 10px;
+      background: white; border: 1px solid #d1d5db; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
 
     /* Výběr kategorie / barvy pinu */
     .color-row { display: flex; gap: 8px; }
@@ -102,7 +176,6 @@
     .task-item-title { font-weight: 600; font-size: 15px; }
     .task-item-desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
 
-    /* Vlastní SVG pin na mapě */
     .custom-pin { filter: drop-shadow(0 3px 5px rgba(0,0,0,0.35)); }
   </style>
 </head>
@@ -112,9 +185,18 @@
   <div class="top-pill">
     <div>
       <div class="top-pill-title">📍 Mapové úkoly</div>
-      <div class="top-pill-hint">Klepni kamkoliv do mapy pro nový pin</div>
+      <div class="top-pill-hint" id="topHint">Klepni do mapy pro nový pin</div>
     </div>
-    <span class="badge" id="taskCount">0</span>
+    <div class="top-right">
+      <span class="badge" id="taskCount">0</span>
+      <button class="profile-btn" id="headerProfileBtn" onclick="openProfileSheet()" title="Můj profil">👤</button>
+    </div>
+  </div>
+
+  <!-- Lišta při výběru domova na mapě -->
+  <div class="pick-banner" id="pickHomeBanner">
+    <span>🏠 Klepni na mapě na místo svého domova</span>
+    <button onclick="cancelPickHome()">Zrušit</button>
   </div>
 
   <!-- Mapa -->
@@ -131,7 +213,6 @@
     <div class="sheet" onclick="event.stopPropagation()">
       <div class="handle"></div>
       <h3>Nový úkol na mapě</h3>
-      
       <div class="field">
         <label>Štítek</label>
         <div class="color-row" id="colorPicker">
@@ -140,17 +221,14 @@
           <div class="color-chip" data-color="#16a34a" onclick="selectColor(this)"><span class="dot" style="background:#16a34a"></span>Ostatní</div>
         </div>
       </div>
-
       <div class="field">
         <label>Název úkolu</label>
         <input type="text" id="taskTitle" placeholder="Např. Vyzvednout balík" />
       </div>
-
       <div class="field">
         <label>Popis (co přesně udělat)</label>
         <textarea id="taskDesc" rows="2" placeholder="Např. Kód do Z-Boxu je 4829..."></textarea>
       </div>
-
       <div class="btn-row">
         <button class="btn btn-ghost" onclick="closeAll()">Zrušit</button>
         <button class="btn btn-primary" onclick="saveTask()">Umístit pin</button>
@@ -181,27 +259,241 @@
     </div>
   </div>
 
+  <!-- 4. Bottom Sheet: Můj profil a Domov -->
+  <div class="overlay" id="profileOverlay" onclick="closeSheets(event)">
+    <div class="sheet" onclick="event.stopPropagation()">
+      <div class="handle"></div>
+      <h3>Můj profil</h3>
+
+      <div class="avatar-editor">
+        <div class="avatar-preview" id="profileAvatarPreview">👤</div>
+        <div class="avatar-actions">
+          <label class="upload-label">
+            📷 Nahrát fotku z mobilu
+            <input type="file" id="avatarInput" accept="image/*" style="display:none" onchange="handleAvatarUpload(event)" />
+          </label>
+          <div class="preset-row">
+            <button class="preset-btn" onclick="setEmojiAvatar('😎')">😎</button>
+            <button class="preset-btn" onclick="setEmojiAvatar('🦊')">🦊</button>
+            <button class="preset-btn" onclick="setEmojiAvatar('🚀')">🚀</button>
+            <button class="preset-btn" onclick="setEmojiAvatar('👑')">👑</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Tvoje jméno (uvidí ostatní po kliknutí na fotku)</label>
+        <input type="text" id="profileNameInput" placeholder="Zadej své jméno..." />
+      </div>
+
+      <div class="field">
+        <label>Můj domov (ikona na mapě)</label>
+        <div class="home-box">
+          <div class="home-status" id="homeStatusText">Domov zatím není nastaven</div>
+          <div class="home-btns">
+            <button class="btn-small" onclick="setHomeToCurrentGPS()">📍 Podle mé polohy</button>
+            <button class="btn-small" onclick="startPickHomeOnMap()">🗺️ Vybrat na mapě</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="closeAll()">Zavřít</button>
+        <button class="btn btn-primary" onclick="saveProfile()">Uložit profil</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    // Inicializace mapy se stylem Carto Voyager (čistý vzhled jako Google Mapy)
     const map = L.map('map', { zoomControl: false }).setView([49.8, 15.5], 7);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap',
       maxZoom: 19
     }).addTo(map);
 
+    // Načtení uloženého profilu
+    let userProfile = JSON.parse(localStorage.getItem('userProfileV1') || '{"name":"Já","avatarType":"emoji","avatarValue":"👤","home":null}');
+    let tempAvatarType = userProfile.avatarType;
+    let tempAvatarValue = userProfile.avatarValue;
+
+    let userMarker = null;
+    let userCircle = null;
+    let homeMarker = null;
+    let lastUserLatLng = null;
+    let firstLocationFix = true;
+    let pickingHomeMode = false;
+
+    function getAvatarInnerHtml(type, value) {
+      if (type === 'image' && value) {
+        return `<img src="${value}" alt="Profilovka" />`;
+      }
+      return value || '👤';
+    }
+
+    function createUserMapIcon() {
+      return L.divIcon({
+        className: '',
+        html: `<div class="map-avatar">${getAvatarInnerHtml(userProfile.avatarType, userProfile.avatarValue)}</div>`,
+        iconSize: [44, 44],
+        iconAnchor: [22, 22],
+        popupAnchor: [0, -24]
+      });
+    }
+
+    function updateProfileUI() {
+      // Aktualizace tlačítka v horní liště
+      document.getElementById('headerProfileBtn').innerHTML = getAvatarInnerHtml(userProfile.avatarType, userProfile.avatarValue);
+
+      // Aktualizace markeru uživatele na mapě
+      if (userMarker) {
+        userMarker.setIcon(createUserMapIcon());
+        userMarker.setPopupContent(`<b>${userProfile.name || 'Uživatel'}</b><br/><span style="color:#6b7280;font-size:12px;">Aktuální poloha</span>`);
+      }
+
+      // Aktualizace markeru domova na mapě
+      if (homeMarker) {
+        map.removeLayer(homeMarker);
+        homeMarker = null;
+      }
+      if (userProfile.home) {
+        const homeIcon = L.divIcon({
+          className: '',
+          html: '<div class="map-home">🏠</div>',
+          iconSize: [38, 38],
+          iconAnchor: [19, 19],
+          popupAnchor: [0, -20]
+        });
+        homeMarker = L.marker([userProfile.home.lat, userProfile.home.lng], { icon: homeIcon }).addTo(map);
+        homeMarker.bindPopup(`<b>🏠 Domov</b><br/><span style="color:#6b7280;font-size:12px;">${userProfile.name || 'Uživatel'}</span>`);
+      }
+    }
+
+    // Sledování GPS polohy
+    map.on('locationfound', (e) => {
+      lastUserLatLng = e.latlng;
+      const radius = e.accuracy / 2;
+
+      if (!userMarker) {
+        userCircle = L.circle(e.latlng, {
+          radius: radius,
+          color: '#2563eb',
+          fillColor: '#3b82f6',
+          fillOpacity: 0.1,
+          weight: 1
+        }).addTo(map);
+        userMarker = L.marker(e.latlng, { icon: createUserMapIcon() }).addTo(map);
+        userMarker.bindPopup(`<b>${userProfile.name || 'Uživatel'}</b><br/><span style="color:#6b7280;font-size:12px;">Aktuální poloha</span>`);
+      } else {
+        userMarker.setLatLng(e.latlng);
+        userCircle.setLatLng(e.latlng).setRadius(radius);
+      }
+
+      if (firstLocationFix) {
+        map.setView(e.latlng, 15);
+        firstLocationFix = false;
+      }
+    });
+
+    map.locate({ watch: true, enableHighAccuracy: true });
 
     function locateMe() {
-      map.locate({ setView: true, maxZoom: 15 });
+      if (lastUserLatLng) {
+        map.flyTo(lastUserLatLng, 16, { duration: 0.6 });
+      } else {
+        map.locate({ setView: true, maxZoom: 16, enableHighAccuracy: true });
+      }
     }
-    locateMe();
 
+    // Otevření a správa profilu
+    function openProfileSheet() {
+      tempAvatarType = userProfile.avatarType;
+      tempAvatarValue = userProfile.avatarValue;
+      document.getElementById('profileAvatarPreview').innerHTML = getAvatarInnerHtml(tempAvatarType, tempAvatarValue);
+      document.getElementById('profileNameInput').value = userProfile.name || '';
+      updateHomeStatusText();
+      document.getElementById('profileOverlay').classList.add('open');
+    }
+
+    function updateHomeStatusText() {
+      const el = document.getElementById('homeStatusText');
+      if (userProfile.home) {
+        el.textContent = `✅ Domov nastaven (${userProfile.home.lat.toFixed(4)}, ${userProfile.home.lng.toFixed(4)})`;
+      } else {
+        el.textContent = 'Domov zatím není nastaven';
+      }
+    }
+
+    function setEmojiAvatar(emoji) {
+      tempAvatarType = 'emoji';
+      tempAvatarValue = emoji;
+      document.getElementById('profileAvatarPreview').innerHTML = emoji;
+    }
+
+    // Zmenšení a oříznutí nahrané fotky do kruhového formátu (128x128 px)
+    function handleAvatarUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const size = 128;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+          tempAvatarType = 'image';
+          tempAvatarValue = canvas.toDataURL('image/jpeg', 0.8);
+          document.getElementById('profileAvatarPreview').innerHTML = `<img src="${tempAvatarValue}" />`;
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setHomeToCurrentGPS() {
+      if (!lastUserLatLng) {
+        alert('Čekám na zaměření GPS polohy. Zkus to za vteřinu.');
+        return;
+      }
+      userProfile.home = { lat: lastUserLatLng.lat, lng: lastUserLatLng.lng };
+      updateHomeStatusText();
+      updateProfileUI();
+    }
+
+    function startPickHomeOnMap() {
+      closeAll();
+      pickingHomeMode = true;
+      document.getElementById('pickHomeBanner').classList.add('active');
+    }
+
+    function cancelPickHome() {
+      pickingHomeMode = false;
+      document.getElementById('pickHomeBanner').classList.remove('active');
+    }
+
+    function saveProfile() {
+      const nameVal = document.getElementById('profileNameInput').value.trim();
+      userProfile.name = nameVal || 'Já';
+      userProfile.avatarType = tempAvatarType;
+      userProfile.avatarValue = tempAvatarValue;
+      localStorage.setItem('userProfileV1', JSON.stringify(userProfile));
+      updateProfileUI();
+      closeAll();
+    }
+
+    // Úkoly na mapě
     let tasks = JSON.parse(localStorage.getItem('mapTasksV2') || '[]');
     let markers = {};
     let pendingLatLng = null;
     let selectedColor = '#ef4444';
 
-    // Vytvoření barevné ikony pinu
     function createPinIcon(color) {
       return L.divIcon({
         className: 'custom-pin',
@@ -223,14 +515,22 @@
         const marker = L.marker([task.lat, task.lng], {
           icon: createPinIcon(task.color || '#ef4444')
         }).addTo(map);
-
         marker.on('click', () => openDetailSheet(task));
         markers[task.id] = marker;
       });
     }
 
-    // Klepnutí na mapu -> zadání nového pinu
+    // Kliknutí na mapu (buď nastavení domova, nebo nový úkol)
     map.on('click', (e) => {
+      if (pickingHomeMode) {
+        userProfile.home = { lat: e.latlng.lat, lng: e.latlng.lng };
+        localStorage.setItem('userProfileV1', JSON.stringify(userProfile));
+        cancelPickHome();
+        updateProfileUI();
+        openProfileSheet();
+        return;
+      }
+
       pendingLatLng = e.latlng;
       document.getElementById('taskTitle').value = '';
       document.getElementById('taskDesc').value = '';
@@ -310,6 +610,7 @@
       document.querySelectorAll('.overlay').forEach(o => o.classList.remove('open'));
     }
 
+    updateProfileUI();
     renderTasks();
   </script>
 </body>
