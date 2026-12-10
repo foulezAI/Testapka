@@ -14,10 +14,7 @@
     :root {
       --gta-pink: #e879f9;
       --gta-pink-strong: #ec4899;
-      --gta-glass: rgba(10, 15, 28, 0.80);
-      --gta-glass-strong: rgba(10, 15, 28, 0.90);
-      --gta-border: rgba(255, 255, 255, 0.14);
-      --gta-accent-border: rgba(232, 121, 249, 0.48);
+      --gta-dark: rgba(12, 16, 26, 0.88);
       --text: #ffffff;
       --muted: #94a3b8;
     }
@@ -32,311 +29,209 @@
       display: none !important;
     }
 
-    /* Horní plovoucí HUD lišta */
+    /* Horní herní HUD lišta z GTA 6 */
     .gta-topbar {
-      position: fixed; top: 10px; left: 10px; right: 10px; height: 44px; z-index: 1000;
-      background: var(--gta-glass);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--gta-border);
-      border-radius: 15px;
+      position: fixed; top: 0; left: 0; right: 0; height: 48px; z-index: 1000;
+      background: linear-gradient(180deg, rgba(10, 14, 24, 0.92) 0%, rgba(10, 14, 24, 0.78) 100%);
+      backdrop-filter: blur(6px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       display: flex; align-items: center; justify-content: space-between;
       padding: 0 12px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
     }
     .gta-clock {
       font-family: 'Oswald', sans-serif; font-size: 14px; font-weight: 600;
-      color: #e2e8f0; letter-spacing: 0.5px; min-width: 46px;
+      color: #e2e8f0; letter-spacing: 0.5px; min-width: 52px;
     }
-    .gta-tabs { display: flex; align-items: center; gap: 12px; }
+    .gta-tabs { display: flex; align-items: center; gap: 14px; }
     .gta-shoulder {
-      background: rgba(255, 255, 255, 0.9); color: #0f172a; font-family: 'Oswald', sans-serif;
-      font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 6px;
+      background: #e2e8f0; color: #0f172a; font-family: 'Oswald', sans-serif;
+      font-size: 11px; font-weight: 700; padding: 1px 5px; border-radius: 3px;
     }
     .gta-tab {
-      font-family: 'Oswald', sans-serif; font-size: 14px; font-weight: 700;
-      letter-spacing: 0.8px; text-transform: uppercase; color: #cbd5e1;
+      font-family: 'Oswald', sans-serif; font-size: 15px; font-weight: 700;
+      letter-spacing: 1px; text-transform: uppercase; color: #cbd5e1;
       background: none; border: none; cursor: pointer; padding: 4px 2px;
       position: relative;
     }
     .gta-tab.active { color: var(--gta-pink); }
     .gta-tab.active::after {
-      content: ''; position: absolute; left: 2px; right: 2px; bottom: -5px; height: 2.5px;
-      background: var(--gta-pink); border-radius: 999px;
+      content: ''; position: absolute; left: 0; right: 0; bottom: -8px; height: 2px;
+      background: var(--gta-pink);
     }
     .gta-profile-trigger {
       display: flex; align-items: center; gap: 6px; cursor: pointer;
-      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16);
-      padding: 3px 9px 3px 4px; border-radius: 10px; color: white;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
+      padding: 3px 8px 3px 4px; border-radius: 3px; color: white;
     }
     .gta-mini-avatar {
-      width: 24px; height: 24px; border: 1.5px solid var(--gta-pink);
-      border-radius: 8px;
+      width: 26px; height: 26px; border: 1.5px solid var(--gta-pink);
       background: #1e293b; overflow: hidden; display: flex; align-items: center; justify-content: center;
-      font-size: 13px;
+      font-size: 14px;
     }
     .gta-mini-avatar img { width: 100%; height: 100%; object-fit: cover; }
     .gta-mini-name {
-      font-family: 'Oswald', sans-serif; font-size: 12px; letter-spacing: 0.5px;
-      text-transform: uppercase; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      font-family: 'Oswald', sans-serif; font-size: 13px; letter-spacing: 0.5px;
+      text-transform: uppercase; max-width: 68px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     }
 
     /* Levý postranní panel filtrů ikon */
     .gta-legend-bar {
-      position: fixed; top: 64px; left: 10px; z-index: 1000;
-      background: var(--gta-glass);
-      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--gta-border);
-      border-radius: 14px; padding: 4px;
+      position: fixed; top: 62px; left: 10px; z-index: 1000;
+      background: var(--gta-dark); backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 2px; padding: 4px;
       display: flex; flex-direction: column; gap: 4px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
     }
     .legend-item {
-      width: 32px; height: 32px; border: none; background: transparent;
-      color: #cbd5e1; border-radius: 10px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center; font-size: 15px;
-      transition: background 0.15s;
+      width: 34px; height: 34px; border: none; background: transparent;
+      color: #cbd5e1; border-radius: 2px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; font-size: 16px;
     }
     .legend-item.active { background: #ffffff; color: #0f172a; }
-    .legend-item.shop-on { background: rgba(56, 189, 248, 0.24); border: 1px solid rgba(56, 189, 248, 0.6); }
-    .legend-dot { width: 10px; height: 10px; border-radius: 4px; border: 1.5px solid #000; }
+    .legend-item.shop-on { background: rgba(56, 189, 248, 0.25); border: 1px solid #38bdf8; }
+    .legend-dot { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #000; }
 
     /* =========================================================
-       MODERNÍ NAVIGAČNÍ HUD (Zaoblený & vzdušný)
+       GTA 6 NAVIGAČNÍ HUD (Horní manévr + Spodní lišta trasy)
        ========================================================= */
     .nav-hud-top {
       display: none;
       position: fixed; top: 10px; left: 10px; right: 10px; z-index: 1100;
-      background: var(--gta-glass);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--gta-accent-border);
-      border-radius: 18px;
-      padding: 10px 12px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      align-items: center; gap: 12px;
+      background: rgba(8, 13, 24, 0.92);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-top: 3px solid var(--gta-pink);
+      border-radius: 3px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.65);
+      align-items: center; gap: 14px;
     }
     body.nav-active .nav-hud-top { display: flex; }
 
     .nav-turn-box {
-      width: 46px; height: 46px; border-radius: 13px;
-      background: rgba(232, 121, 249, 0.18);
-      border: 1.5px solid var(--gta-pink);
+      width: 56px; height: 56px; border-radius: 4px;
+      background: rgba(232, 121, 249, 0.16);
+      border: 2px solid var(--gta-pink);
       display: flex; align-items: center; justify-content: center;
-      font-size: 24px; flex-shrink: 0; color: #ffffff;
+      font-size: 30px; flex-shrink: 0; color: #ffffff;
     }
     .nav-turn-info { flex: 1; min-width: 0; }
     .nav-turn-dist {
-      font-family: 'Oswald', sans-serif; font-size: 23px; font-weight: 700;
-      line-height: 1.05; color: #ffffff; letter-spacing: 0.4px;
+      font-family: 'Oswald', sans-serif; font-size: 28px; font-weight: 700;
+      line-height: 1; color: #ffffff; letter-spacing: 0.5px;
     }
     .nav-turn-street {
-      font-size: 13px; font-weight: 500; color: #e2e8f0;
-      margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font-size: 14px; font-weight: 600; color: #e2e8f0;
+      margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .nav-voice-btn {
-      width: 36px; height: 36px; border-radius: 11px;
-      background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.18);
-      color: #ffffff; font-size: 16px; cursor: pointer; flex-shrink: 0;
+      width: 40px; height: 40px; border-radius: 3px;
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+      color: #ffffff; font-size: 18px; cursor: pointer; flex-shrink: 0;
     }
 
     .nav-hud-bottom {
       display: none;
       position: fixed; bottom: 12px; left: 10px; right: 10px; z-index: 1100;
-      background: var(--gta-glass);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--gta-accent-border);
-      border-radius: 18px;
-      padding: 9px 12px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      background: rgba(8, 13, 24, 0.94);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-bottom: 3px solid var(--gta-pink);
+      border-radius: 3px;
+      padding: 10px 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.7);
       align-items: center; justify-content: space-between; gap: 10px;
     }
     body.nav-active .nav-hud-bottom { display: flex; }
 
-    .nav-stats { display: flex; flex-direction: column; min-width: 0; }
+    .nav-stats { display: flex; flex-direction: column; }
     .nav-eta-row {
-      display: flex; align-items: baseline; gap: 8px;
+      display: flex; align-items: baseline; gap: 10px;
     }
     .nav-remain-time {
-      font-family: 'Oswald', sans-serif; font-size: 21px; font-weight: 700;
+      font-family: 'Oswald', sans-serif; font-size: 24px; font-weight: 700;
       color: #4ade80; line-height: 1.1;
     }
     .nav-remain-dist {
-      font-family: 'Oswald', sans-serif; font-size: 14px; font-weight: 600;
-      color: #cbd5e1; white-space: nowrap;
+      font-family: 'Oswald', sans-serif; font-size: 16px; font-weight: 600;
+      color: #cbd5e1;
     }
     .nav-dest-label {
-      font-size: 11px; color: var(--muted); margin-top: 2px;
+      font-size: 12px; color: var(--muted); margin-top: 2px;
       max-width: 210px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .nav-exit-btn {
-      padding: 8px 14px; border: none; border-radius: 12px;
-      background: rgba(220, 38, 38, 0.92); color: #ffffff;
-      font-family: 'Oswald', sans-serif; font-size: 13px; font-weight: 700;
-      letter-spacing: 0.6px; text-transform: uppercase; cursor: pointer;
-      flex-shrink: 0;
+      padding: 10px 16px; border: none; border-radius: 2px;
+      background: #dc2626; color: #ffffff;
+      font-family: 'Oswald', sans-serif; font-size: 15px; font-weight: 700;
+      letter-spacing: 0.8px; text-transform: uppercase; cursor: pointer;
     }
 
-    /* Stavový proužek (moderní pill) */
+    /* Stavový proužek nahoře */
     .gta-status-toast {
-      position: fixed; top: 62px; left: 54px; right: 12px; z-index: 1150;
+      position: fixed; top: 56px; left: 56px; right: 12px; z-index: 1150;
       pointer-events: none; display: flex; justify-content: center;
     }
-    body.nav-active .gta-status-toast { top: 84px; left: 12px; }
+    body.nav-active .gta-status-toast { top: 96px; left: 12px; }
     .gta-status-pill {
-      background: var(--gta-glass-strong);
-      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-      color: #e2e8f0;
-      font-size: 12px; padding: 6px 14px; border-radius: 999px;
-      border: 1px solid var(--gta-accent-border);
+      background: rgba(10, 14, 24, 0.92); color: #e2e8f0;
+      font-size: 12px; padding: 5px 12px; border-radius: 2px;
+      border-left: 3px solid var(--gta-pink);
       pointer-events: auto; display: flex; align-items: center; gap: 8px;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
     }
     .gta-status-pill.hidden { display: none; }
     .gta-status-pill button {
       background: rgba(255,255,255,0.18); border: none; color: white;
-      padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; cursor: pointer;
+      padding: 2px 7px; font-size: 11px; font-weight: 700; cursor: pointer;
     }
 
     /* Pravý dolní roh – herní ovládací prvky */
     .gta-controls {
-      position: fixed; right: 12px; bottom: 18px; z-index: 1000;
-      display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+      position: fixed; right: 12px; bottom: 20px; z-index: 1000;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 7px;
     }
-    body.nav-active .gta-controls { bottom: 78px; }
+    body.nav-active .gta-controls { bottom: 86px; }
     .gta-ctrl-btn {
-      background: rgba(10, 15, 28, 0.55);
-      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 999px;
-      cursor: pointer;
-      display: flex; align-items: center; gap: 7px;
-      padding: 3px 4px 3px 10px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      background: none; border: none; cursor: pointer;
+      display: flex; align-items: center; gap: 8px; padding: 3px 4px;
     }
     .gta-ctrl-btn:active { transform: scale(0.96); }
     .gta-ctrl-label {
-      font-family: 'Oswald', sans-serif; font-size: 12px; font-weight: 700;
-      letter-spacing: 0.7px; text-transform: uppercase; color: #ffffff;
+      font-family: 'Oswald', sans-serif; font-size: 14px; font-weight: 700;
+      letter-spacing: 0.8px; text-transform: uppercase; color: #ffffff;
+      text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 2px 4px rgba(0,0,0,0.8);
     }
     .gta-ctrl-key {
-      width: 22px; height: 22px; border-radius: 50%;
+      width: 24px; height: 24px; border-radius: 50%;
       background: #ffffff; color: #0f172a;
-      font-family: 'Oswald', sans-serif; font-size: 11px; font-weight: 700;
+      font-family: 'Oswald', sans-serif; font-size: 12px; font-weight: 700;
       display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.65);
       transition: background 0.2s, color 0.2s;
-    }
-    .gta-ctrl-btn.compass-on {
-      border-color: var(--gta-pink);
-      background: rgba(192, 38, 211, 0.28);
     }
     .gta-ctrl-btn.compass-on .gta-ctrl-key {
       background: var(--gta-pink-strong);
       color: #ffffff;
+      box-shadow: 0 0 10px rgba(236, 72, 153, 0.9);
     }
     .gta-ctrl-btn.compass-on .gta-ctrl-label {
       color: #f5d0fe;
     }
 
-    /* =========================================================
-       OPTIMALIZACE PRO REŽIM NA LEŽATO (LANDSCAPE)
-       Kompaktní plovoucí karty vlevo, volný střed a pravá strana
-       ========================================================= */
-    @media (orientation: landscape) {
-      .gta-topbar {
-        top: 8px; left: 10px; right: 10px; height: 38px;
-        border-radius: 12px; padding: 0 10px;
-      }
-      .gta-legend-bar {
-        top: 52px; left: 10px; padding: 3px; gap: 2px; border-radius: 12px;
-      }
-      .legend-item {
-        width: 28px; height: 28px; font-size: 14px; border-radius: 8px;
-      }
-
-      /* Horní navigační karta jako kompaktní plovoucí pilulka vlevo nahoře */
-      .nav-hud-top {
-        top: 10px; left: 10px; right: auto;
-        width: auto; min-width: 225px; max-width: 330px;
-        padding: 7px 10px; gap: 9px;
-        border-radius: 15px;
-      }
-      .nav-turn-box {
-        width: 36px; height: 36px; border-radius: 10px; font-size: 19px;
-      }
-      .nav-turn-dist {
-        font-size: 19px;
-      }
-      .nav-turn-street {
-        font-size: 12px; margin-top: 1px;
-      }
-      .nav-voice-btn {
-        width: 30px; height: 30px; border-radius: 9px; font-size: 14px;
-      }
-
-      /* Spodní navigační karta jako kompaktní pilulka vlevo dole */
-      .nav-hud-bottom {
-        bottom: 10px; left: 10px; right: auto;
-        width: auto; min-width: 245px; max-width: 360px;
-        padding: 7px 10px; gap: 10px;
-        border-radius: 15px;
-      }
-      .nav-remain-time {
-        font-size: 18px;
-      }
-      .nav-remain-dist {
-        font-size: 12px;
-      }
-      .nav-dest-label {
-        font-size: 10px; max-width: 175px;
-      }
-      .nav-exit-btn {
-        padding: 6px 11px; font-size: 12px; border-radius: 10px;
-      }
-
-      /* Ovládací tlačítka vpravo dole mají dostatek místa */
-      .gta-controls {
-        right: 10px; bottom: 10px; gap: 4px;
-      }
-      body.nav-active .gta-controls {
-        bottom: 10px;
-      }
-      .gta-ctrl-btn {
-        padding: 2px 3px 2px 9px; gap: 6px;
-      }
-      .gta-ctrl-label {
-        font-size: 11px;
-      }
-      .gta-ctrl-key {
-        width: 20px; height: 20px; font-size: 10px;
-      }
-
-      /* Stavový proužek vpravo nahoře, aby nekryl HUD vlevo */
-      body.nav-active .gta-status-toast {
-        top: 10px; left: auto; right: 10px;
-      }
-
-      /* Formulářové panely na ležato */
-      .sheet {
-        border-radius: 20px;
-        margin: auto;
-        max-height: 92vh;
-        padding: 12px 18px 18px;
-      }
-    }
-
-    /* Ikona obchodu / podniku na mapě (zadní vrstva) */
+    /* Ikona obchodu / podniku na mapě (čtvercová, zadní vrstva) */
     .gta-poi-blip {
-      width: 24px; height: 24px; border-radius: 8px;
+      width: 24px; height: 24px; border-radius: 4px;
       border: 1.5px solid #ffffff;
-      box-shadow: 0 0 0 1.5px #000000, 0 2px 6px rgba(0,0,0,0.6);
+      box-shadow: 0 0 0 1.5px #000000, 0 2px 6px rgba(0,0,0,0.65);
       display: flex; align-items: center; justify-content: center;
       font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 11px;
       line-height: 1; cursor: pointer;
       z-index: 10 !important;
     }
 
-    /* Ikona domova */
+    /* Ikona domova (čtvercová) */
     .gta-home-blip {
-      width: 30px; height: 30px; border-radius: 10px;
+      width: 30px; height: 30px; border-radius: 4px;
       background: #16a34a; border: 2px solid #ffffff;
       box-shadow: 0 0 0 1.5px #000000, 0 4px 10px rgba(0,0,0,0.6);
       display: flex; align-items: center; justify-content: center; font-size: 15px;
@@ -344,9 +239,9 @@
       z-index: 20 !important;
     }
 
-    /* Herní blip úkolu (vždy v popředí nad obchody a o trochu větší) */
+    /* Herní blip úkolu (KULATÝ, vždy v popředí nad obchody) */
     .gta-blip {
-      width: 34px; height: 34px; border-radius: 11px;
+      width: 34px; height: 34px; border-radius: 50%;
       border: 2.5px solid #ffffff;
       box-shadow: 0 0 0 2px #000000, 0 5px 14px rgba(0,0,0,0.85);
       display: flex; align-items: center; justify-content: center;
@@ -367,7 +262,7 @@
 
     /* Hráčův ukazatel na mapě (GTA radar prstenec + profilovka / navigační šipka) */
     .gta-player-radar {
-      width: 74px; height: 74px; border-radius: 50%;
+      width: 78px; height: 78px; border-radius: 50%;
       background: rgba(232, 121, 249, 0.16);
       border: 1.5px solid rgba(255, 255, 255, 0.45);
       display: flex; align-items: center; justify-content: center;
@@ -375,6 +270,7 @@
       position: relative;
       z-index: 60 !important;
     }
+    /* Radarový kužel směru pohledu telefonu */
     .gta-radar-cone {
       position: absolute;
       top: -12px;
@@ -382,73 +278,72 @@
       transform: translateX(-50%);
       width: 0;
       height: 0;
-      border-left: 15px solid transparent;
-      border-right: 15px solid transparent;
-      border-top: 24px solid rgba(232, 121, 249, 0.65);
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 26px solid rgba(232, 121, 249, 0.65);
       filter: drop-shadow(0 0 4px rgba(236, 72, 153, 0.9));
       pointer-events: none;
     }
     .gta-player-wrap {
-      width: 40px; height: 40px; border-radius: 50%;
+      width: 42px; height: 42px; border-radius: 50%;
       border: 2.5px solid #ffffff;
       box-shadow: 0 0 0 2px #000000, 0 0 12px rgba(0, 0, 0, 0.6);
       overflow: hidden; background: #0f172a;
-      display: flex; align-items: center; justify-content: center; font-size: 19px;
+      display: flex; align-items: center; justify-content: center; font-size: 20px;
       position: relative; z-index: 2;
     }
     .gta-player-wrap img { width: 100%; height: 100%; object-fit: cover; }
 
     /* Navigační šipka auta v režimu jízdy */
     .gta-nav-arrow {
-      width: 44px; height: 44px; border-radius: 50%;
+      width: 46px; height: 46px; border-radius: 50%;
       background: #0f172a; border: 3px solid #ffffff;
-      box-shadow: 0 0 0 2px #000000, 0 0 16px rgba(232, 121, 249, 0.9);
+      box-shadow: 0 0 0 2px #000000, 0 0 18px rgba(232, 121, 249, 0.95);
       display: flex; align-items: center; justify-content: center;
       position: relative; z-index: 2;
     }
     .gta-nav-arrow svg {
-      width: 24px; height: 24px; fill: #ffffff;
+      width: 26px; height: 26px; fill: #ffffff;
     }
 
     /* Překryvy a panely */
     .overlay {
       display: none; position: fixed; inset: 0; z-index: 2000;
-      background: rgba(0, 0, 0, 0.38);
+      background: rgba(0, 0, 0, 0.35);
       align-items: flex-end; justify-content: center;
     }
     .overlay.open { display: flex; }
     .sheet {
-      background: var(--gta-glass-strong);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--gta-accent-border);
-      border-bottom: none;
+      background: rgba(10, 15, 28, 0.94);
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      border-top: 3px solid var(--gta-pink);
       width: 100%; max-width: 500px;
-      border-radius: 24px 24px 0 0; padding: 14px 20px 26px;
+      border-radius: 4px 4px 0 0; padding: 14px 20px 28px;
       color: #ffffff;
-      box-shadow: 0 -10px 35px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 -10px 35px rgba(0,0,0,0.7);
       animation: slideUp 0.2s ease-out;
       max-height: 85vh; overflow-y: auto;
     }
     @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
-    .handle { width: 40px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.28); margin: 0 auto 14px; }
+    .handle { width: 38px; height: 3px; background: rgba(255,255,255,0.25); margin: 0 auto 14px; }
     .sheet h3 {
-      font-family: 'Oswald', sans-serif; font-size: 21px; text-transform: uppercase;
+      font-family: 'Oswald', sans-serif; font-size: 22px; text-transform: uppercase;
       letter-spacing: 0.8px; margin-bottom: 14px; color: #ffffff;
     }
 
-    /* Moderní zaoblená karta detailu úkolu / obchodu */
+    /* Herní GTA 6 karta detailu úkolu / obchodu */
     .mission-overlay {
-      align-items: center; padding: 16px; background: rgba(0, 0, 0, 0.25);
+      align-items: center; padding: 16px; background: rgba(0, 0, 0, 0.15);
     }
     .mission-card {
-      width: 100%; max-width: 400px;
-      background: var(--gta-glass-strong);
-      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-      border: 1.5px solid var(--gta-accent-border);
-      border-radius: 22px;
-      padding: 18px;
+      width: 100%; max-width: 410px;
+      background: rgba(6, 14, 30, 0.88);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      border-top: 3px solid #ec4899;
+      border-radius: 2px;
+      padding: 16px 18px 18px;
       color: #ffffff;
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
       animation: popCard 0.18s ease-out;
     }
     @keyframes popCard { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -456,59 +351,58 @@
     .mission-avatar {
       width: 48px; height: 48px;
       border: 2px solid #ec4899;
-      border-radius: 14px;
       background: rgba(30, 41, 59, 0.9);
       flex-shrink: 0; overflow: hidden;
-      display: flex; align-items: center; justify-content: center; font-size: 25px;
+      display: flex; align-items: center; justify-content: center; font-size: 26px;
     }
     .mission-avatar img { width: 100%; height: 100%; object-fit: cover; }
     .mission-title {
-      font-family: 'Oswald', sans-serif; font-size: 26px; font-weight: 700;
-      text-transform: uppercase; letter-spacing: 0.5px; line-height: 1.08;
+      font-family: 'Oswald', sans-serif; font-size: 28px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.6px; line-height: 1.05;
       color: #ffffff; word-break: break-word;
     }
     .mission-appreciate {
       display: flex; align-items: center; gap: 8px;
-      font-size: 15px; font-weight: 400; color: #e2e8f0; margin-bottom: 10px;
+      font-size: 16px; font-weight: 400; color: #e2e8f0; margin-bottom: 12px;
     }
     .mission-heart { color: #ec4899; font-weight: 800; font-size: 17px; }
     .mission-desc {
-      font-size: 14px; line-height: 1.45; color: #f8fafc;
+      font-size: 15px; line-height: 1.4; color: #f8fafc;
       margin-bottom: 16px; white-space: pre-wrap;
     }
     .mission-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .mission-btn-nav {
-      width: 100%; padding: 12px; border: none; border-radius: 13px;
+      width: 100%; padding: 12px; border: none; border-radius: 2px;
       background: linear-gradient(90deg, #c026d3, #ec4899); color: #ffffff;
-      font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 15px;
-      letter-spacing: 0.9px; text-transform: uppercase; cursor: pointer;
+      font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 16px;
+      letter-spacing: 1px; text-transform: uppercase; cursor: pointer;
       margin-bottom: 2px;
     }
     .mission-btn-done {
-      flex: 2; padding: 11px; border: none; border-radius: 13px;
+      flex: 2; padding: 11px; border: none; border-radius: 2px;
       background: rgba(22, 163, 74, 0.92); color: #ffffff;
-      font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 14px;
-      letter-spacing: 0.7px; text-transform: uppercase; cursor: pointer;
+      font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 15px;
+      letter-spacing: 0.8px; text-transform: uppercase; cursor: pointer;
     }
     .mission-btn-close {
-      flex: 1; padding: 11px; border: 1px solid rgba(255,255,255,0.2); border-radius: 13px;
+      flex: 1; padding: 11px; border: 1px solid rgba(255,255,255,0.22); border-radius: 2px;
       background: rgba(255,255,255,0.08); color: #e2e8f0;
-      font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 14px;
-      letter-spacing: 0.7px; text-transform: uppercase; cursor: pointer;
+      font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 15px;
+      letter-spacing: 0.8px; text-transform: uppercase; cursor: pointer;
     }
 
     /* Formuláře */
-    .field { margin-bottom: 13px; }
+    .field { margin-bottom: 14px; }
     .field label {
       display: block; font-family: 'Oswald', sans-serif; font-size: 12px;
       font-weight: 600; color: var(--muted); margin-bottom: 6px;
       text-transform: uppercase; letter-spacing: 0.8px;
     }
     input[type="text"], textarea {
-      width: 100%; padding: 11px 14px;
+      width: 100%; padding: 12px 14px;
       border: 1px solid rgba(255,255,255,0.18);
       background: rgba(255,255,255,0.07); color: #ffffff;
-      border-radius: 13px; font-size: 15px; outline: none;
+      border-radius: 3px; font-size: 15px; outline: none;
     }
     input[type="text"]:focus, textarea:focus {
       border-color: var(--gta-pink); background: rgba(255,255,255,0.11);
@@ -516,54 +410,53 @@
 
     .color-row { display: flex; gap: 8px; }
     .color-chip {
-      flex: 1; padding: 10px 8px; border-radius: 12px;
+      flex: 1; padding: 10px 8px; border-radius: 3px;
       border: 1px solid rgba(255,255,255,0.15);
       background: rgba(255,255,255,0.06); color: #e2e8f0;
       font-family: 'Oswald', sans-serif; font-size: 13px; letter-spacing: 0.5px; text-transform: uppercase;
       display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
     }
     .color-chip.active { border-color: #ffffff; background: rgba(255,255,255,0.18); color: #ffffff; }
-    .dot { width: 10px; height: 10px; border-radius: 4px; display: inline-block; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 
     .avatar-editor {
-      display: flex; align-items: center; gap: 14px; margin-bottom: 14px;
-      background: rgba(255,255,255,0.06); padding: 12px; border-radius: 16px;
+      display: flex; align-items: center; gap: 16px; margin-bottom: 16px;
+      background: rgba(255,255,255,0.06); padding: 12px; border-radius: 3px;
       border: 1px solid rgba(255,255,255,0.1);
     }
     .avatar-preview {
-      width: 60px; height: 60px; border: 2px solid var(--gta-pink);
-      border-radius: 16px;
+      width: 64px; height: 64px; border: 2px solid var(--gta-pink);
       background: #1e293b; overflow: hidden; flex-shrink: 0;
-      display: flex; align-items: center; justify-content: center; font-size: 28px;
+      display: flex; align-items: center; justify-content: center; font-size: 30px;
     }
     .avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
     .avatar-actions { display: flex; flex-direction: column; gap: 8px; flex: 1; }
     .upload-label {
       display: inline-block; text-align: center; background: var(--gta-pink-strong); color: white;
-      padding: 8px 12px; border-radius: 11px; font-family: 'Oswald', sans-serif;
+      padding: 8px 12px; border-radius: 2px; font-family: 'Oswald', sans-serif;
       font-size: 13px; letter-spacing: 0.6px; text-transform: uppercase; cursor: pointer;
     }
     .preset-row { display: flex; gap: 6px; }
     .preset-btn {
       flex: 1; padding: 6px; border: 1px solid rgba(255,255,255,0.2);
-      background: rgba(255,255,255,0.08); border-radius: 10px; font-size: 16px; cursor: pointer;
+      background: rgba(255,255,255,0.08); border-radius: 2px; font-size: 16px; cursor: pointer;
     }
 
     .home-box {
-      background: rgba(255,255,255,0.06); padding: 12px; border-radius: 16px;
+      background: rgba(255,255,255,0.06); padding: 12px; border-radius: 3px;
       border: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 8px;
     }
     .home-status { font-size: 13px; color: #e2e8f0; }
     .home-btns { display: flex; gap: 8px; }
     .btn-small {
-      flex: 1; padding: 9px 8px; border: 1px solid rgba(255,255,255,0.22); border-radius: 11px;
+      flex: 1; padding: 9px 8px; border: 1px solid rgba(255,255,255,0.22); border-radius: 2px;
       background: rgba(255,255,255,0.1); color: #ffffff;
       font-family: 'Oswald', sans-serif; font-size: 12px; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer;
     }
 
-    .btn-row { display: flex; gap: 8px; margin-top: 14px; }
+    .btn-row { display: flex; gap: 8px; margin-top: 16px; }
     .btn {
-      flex: 1; padding: 12px 8px; border: none; border-radius: 13px;
+      flex: 1; padding: 12px 8px; border: none; border-radius: 2px;
       font-family: 'Oswald', sans-serif; font-size: 14px; font-weight: 700;
       letter-spacing: 0.6px; text-transform: uppercase; cursor: pointer;
     }
@@ -573,9 +466,8 @@
 
     .task-item {
       display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 14px; background: rgba(255,255,255,0.07);
-      border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 14px; margin-bottom: 8px; cursor: pointer;
+      padding: 12px; background: rgba(255,255,255,0.07); border-left: 3px solid var(--gta-pink);
+      border-radius: 2px; margin-bottom: 8px; cursor: pointer;
     }
     .task-item-left { display: flex; align-items: center; gap: 12px; }
     .task-item-title { font-family: 'Oswald', sans-serif; font-size: 16px; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -1003,11 +895,15 @@
     }
 
     // =========================================================
-    // HYBRIDNÍ KOMPAS TELEFONU (DeviceOrientation API)
+    // STABILIZOVANÝ HYBRIDNÍ KOMPAS TELEFONU (FILTR + DEADZONE)
     // =========================================================
     const compassState = {
       enabled: false,
-      rawHeading: null,
+      hasAbsolute: false,
+      startedAt: 0,
+      vecX: null,
+      vecY: null,
+      targetHeading: null,
       smoothHeading: null,
       rafId: null,
       userInteracting: false
@@ -1029,31 +925,76 @@
       let heading = null;
       const screenAngle = getScreenOrientationAngle();
 
+      // 1. iOS Safari (webkitCompassHeading je již absolutní sever)
       if (typeof event.webkitCompassHeading === 'number' && !isNaN(event.webkitCompassHeading)) {
-        heading = (event.webkitCompassHeading + screenAngle) % 360;
-      } else if (typeof event.alpha === 'number' && !isNaN(event.alpha)) {
-        heading = (360 - event.alpha + screenAngle) % 360;
+        compassState.hasAbsolute = true;
+        heading = event.webkitCompassHeading;
+      }
+      // 2. Android Chrome/Edge absolutní magnetometr
+      else if (event.type === 'deviceorientationabsolute' || event.absolute === true) {
+        if (typeof event.alpha === 'number' && !isNaN(event.alpha)) {
+          compassState.hasAbsolute = true;
+          heading = (360 - event.alpha + screenAngle) % 360;
+        }
+      }
+      // 3. Relativní senzor: ignorovat, pokud už máme absolutní (zabrání skákání)
+      else if (event.type === 'deviceorientation') {
+        if (compassState.hasAbsolute) return;
+        // Počkáme prvních 600 ms, zda dorazí deviceorientationabsolute
+        if (Date.now() - compassState.startedAt < 600) return;
+        if (typeof event.alpha === 'number' && !isNaN(event.alpha)) {
+          heading = (360 - event.alpha + screenAngle) % 360;
+        }
       }
 
-      if (heading !== null) {
-        compassState.rawHeading = (heading + 360) % 360;
+      if (heading === null) return;
+      heading = (heading + 360) % 360;
+
+      // Vektorový dolnopropustný filtr (sin/cos vyhlazení proti magnetickému šumu)
+      const rad = heading * Math.PI / 180;
+      const sx = Math.sin(rad);
+      const cy = Math.cos(rad);
+
+      if (compassState.vecX === null || compassState.vecY === null) {
+        compassState.vecX = sx;
+        compassState.vecY = cy;
+      } else {
+        const filterAlpha = 0.14; // Síla vyhlazení (menší = klidnější kompas)
+        compassState.vecX = compassState.vecX * (1 - filterAlpha) + sx * filterAlpha;
+        compassState.vecY = compassState.vecY * (1 - filterAlpha) + cy * filterAlpha;
+      }
+
+      const filteredAvg = (Math.atan2(compassState.vecX, compassState.vecY) * 180 / Math.PI + 360) % 360;
+
+      // Mrtvá zóna (Deadzone 2,8°): při stání na místě se drobné chvění ignoruje
+      if (compassState.targetHeading === null) {
+        compassState.targetHeading = filteredAvg;
+      } else {
+        const delta = ((filteredAvg - compassState.targetHeading + 540) % 360) - 180;
+        const deadzoneDeg = 2.8;
+        if (Math.abs(delta) > deadzoneDeg) {
+          const step = delta > 0 ? (delta - 2.0) : (delta + 2.0);
+          compassState.targetHeading = (compassState.targetHeading + step + 360) % 360;
+        }
       }
     }
 
     function compassAnimationLoop() {
       if (!compassState.enabled) return;
 
-      if (compassState.rawHeading !== null) {
+      if (compassState.targetHeading !== null) {
         if (compassState.smoothHeading === null) {
-          compassState.smoothHeading = compassState.rawHeading;
+          compassState.smoothHeading = compassState.targetHeading;
         } else {
-          const diff = ((compassState.rawHeading - compassState.smoothHeading + 540) % 360) - 180;
-          compassState.smoothHeading = (compassState.smoothHeading + diff * 0.18 + 360) % 360;
-        }
+          const diff = ((compassState.targetHeading - compassState.smoothHeading + 540) % 360) - 180;
+          if (Math.abs(diff) > 0.12) {
+            compassState.smoothHeading = (compassState.smoothHeading + diff * 0.14 + 360) % 360;
 
-        const drivingFastInNav = navState.active && lastGpsSpeed >= 2.22;
-        if (!drivingFastInNav && !compassState.userInteracting) {
-          map.setBearing(compassState.smoothHeading);
+            const drivingFastInNav = navState.active && lastGpsSpeed >= 2.22;
+            if (!drivingFastInNav && !compassState.userInteracting) {
+              map.setBearing(compassState.smoothHeading);
+            }
+          }
         }
       }
 
@@ -1085,7 +1026,11 @@
       }
 
       compassState.enabled = true;
-      compassState.rawHeading = null;
+      compassState.hasAbsolute = false;
+      compassState.startedAt = Date.now();
+      compassState.vecX = null;
+      compassState.vecY = null;
+      compassState.targetHeading = null;
       compassState.smoothHeading = map.getBearing();
       compassState.userInteracting = false;
 
@@ -1103,10 +1048,10 @@
 
       showStatus(
         navState.active
-          ? '🧭 Hybridní kompas: do 8 km/h mobil, pak GPS'
-          : '🧭 Kompas zapnut – mapa se otáčí podle mobilu',
+          ? '🧭 Stabilizovaný kompas: do 8 km/h mobil, pak GPS'
+          : '🧭 Stabilizovaný kompas zapnut',
         false,
-        3000
+        2800
       );
 
       compassAnimationLoop();
@@ -1114,7 +1059,10 @@
 
     function stopCompass() {
       compassState.enabled = false;
-      compassState.rawHeading = null;
+      compassState.hasAbsolute = false;
+      compassState.vecX = null;
+      compassState.vecY = null;
+      compassState.targetHeading = null;
       compassState.smoothHeading = null;
       if (compassState.rafId) {
         cancelAnimationFrame(compassState.rafId);
@@ -1811,7 +1759,7 @@
     }
 
     // =========================================================
-    // OBCHODY A PODNIKY Z OPENSTREETMAP (zadní vrstva)
+    // OBCHODY A PODNIKY Z OPENSTREETMAP (čtvercové, zadní vrstva)
     // =========================================================
     let shopsEnabled = true;
     let shopMarkers = [];
@@ -1876,7 +1824,7 @@
     function openShopSheet(shopData) {
       const card = document.getElementById('shopCard');
       const avatar = document.getElementById('shopAvatar');
-      card.style.borderColor = shopData.style.bg;
+      card.style.borderTopColor = shopData.style.bg;
       avatar.style.borderColor = shopData.style.bg;
       avatar.style.background = shopData.style.bg;
       avatar.style.color = shopData.style.fg;
@@ -1995,7 +1943,7 @@
     scheduleShopFetch();
 
     // =========================================================
-    // ÚKOLY A HERNÍ BLIPY NA MAPĚ (přední vrstva)
+    // ÚKOLY A HERNÍ BLIPY NA MAPĚ (kulaté, přední vrstva)
     // =========================================================
     let tasks = JSON.parse(localStorage.getItem('mapTasksV2') || '[]');
     let taskMarkers = [];
@@ -2110,7 +2058,7 @@
       const avatarBox = document.getElementById('detailAvatar');
       const heart = document.getElementById('detailHeart');
 
-      card.style.borderColor = accentColor;
+      card.style.borderTopColor = accentColor;
       avatarBox.style.borderColor = accentColor;
       heart.style.color = accentColor;
 
@@ -2143,7 +2091,7 @@
         container.innerHTML = '<p style="color:var(--muted); text-align:center; padding:20px 0;">Zatím žádné úkoly. Klepni do mapy nebo na obchod a umísti první pin.</p>';
       } else {
         container.innerHTML = tasks.map(t => `
-          <div class="task-item" style="border-left: 4px solid ${t.color || '#ec4899'}" onclick="flyToTask('${t.id}')">
+          <div class="task-item" style="border-left-color:${t.color || '#ec4899'}" onclick="flyToTask('${t.id}')">
             <div class="task-item-left">
               <span class="dot" style="background:${t.color || '#ec4899'}; width:12px; height:12px;"></span>
               <div>
