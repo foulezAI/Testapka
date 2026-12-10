@@ -29,6 +29,7 @@
     }
     .top-pill-title { font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 6px; }
     .top-pill-hint { font-size: 12px; color: var(--muted); }
+    .top-pill-hint.error { color: #dc2626; font-weight: 600; }
     .top-right { display: flex; align-items: center; gap: 8px; }
     .badge { background: var(--primary); color: white; font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 99px; }
 
@@ -70,9 +71,9 @@
 
     /* Avatar uživatele na mapě */
     .map-avatar {
-      width: 44px; height: 44px; border-radius: 50%;
+      width: 46px; height: 46px; border-radius: 50%;
       border: 3px solid #2563eb; background: #ffffff;
-      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.25), 0 4px 10px rgba(0,0,0,0.35);
+      box-shadow: 0 0 0 5px rgba(37, 99, 235, 0.28), 0 4px 12px rgba(0,0,0,0.4);
       overflow: hidden; display: flex; align-items: center; justify-content: center;
       font-size: 22px;
     }
@@ -185,7 +186,7 @@
   <div class="top-pill">
     <div>
       <div class="top-pill-title">📍 Mapové úkoly</div>
-      <div class="top-pill-hint" id="topHint">Klepni do mapy pro nový pin</div>
+      <div class="top-pill-hint" id="topHint">Hledám tvoji polohu...</div>
     </div>
     <div class="top-right">
       <span class="badge" id="taskCount">0</span>
@@ -312,7 +313,6 @@
       maxZoom: 19
     }).addTo(map);
 
-    // Načtení uloženého profilu
     let userProfile = JSON.parse(localStorage.getItem('userProfileV1') || '{"name":"Já","avatarType":"emoji","avatarValue":"👤","home":null}');
     let tempAvatarType = userProfile.avatarType;
     let tempAvatarValue = userProfile.avatarValue;
@@ -335,23 +335,90 @@
       return L.divIcon({
         className: '',
         html: `<div class="map-avatar">${getAvatarInnerHtml(userProfile.avatarType, userProfile.avatarValue)}</div>`,
-        iconSize: [44, 44],
-        iconAnchor: [22, 22],
-        popupAnchor: [0, -24]
+        iconSize: [46, 46],
+        iconAnchor: [23, 23],
+        popupAnchor: [0, -25]
       });
     }
 
+    function setHint(text, isError = false) {
+      const hint = document.getElementById('topHint');
+      hint.textContent = text;
+      hint.className = isError ? 'top-pill-hint error' : 'top-pill-hint';
+    }
+
+    function updateUserPosition(lat, lng, accuracy = 50, centerMap = false) {
+      lastUserLatLng = L.latLng(lat, lng);
+      setHint('Klepni do mapy pro nový pin', false);
+
+      if (!userMarker) {
+        userCircle = L.circle(lastUserLatLng, {
+          radius: accuracy / 2,
+          color: '#2563eb',
+          fillColor: '#3b82f6',
+          fillOpacity: 0.12,
+          weight: 1
+        }).addTo(map);
+        userMarker = L.marker(lastUserLatLng, { icon: createUserMapIcon(), zIndexOffset: 1000 }).addTo(map);
+        userMarker.bindPopup(`<b>${userProfile.name || 'Uživatel'}</b><br/><span style="color:#6b7280;font-size:12px;">Aktuální poloha</span>`);
+      } else {
+        userMarker.setLatLng(lastUserLatLng);
+        userCircle.setLatLng(lastUserLatLng).setRadius(accuracy / 2);
+      }
+
+      if (firstLocationFix || centerMap) {
+        map.flyTo(lastUserLatLng, 15, { duration: 0.6 });
+        firstLocationFix = false;
+      }
+    }
+
+    // Spuštění polohy s rychlým zaměřením i v budově + živým sledováním
+    function startTracking(forceCenter = false) {
+      if (!navigator.geolocation) {
+        setHint('Prohlížeč nepodporuje GPS polohu', true);
+        return;
+      }
+      setHint('Hledám tvoji polohu...', false);
+
+      // 1. Rychlé zaměření (funguje okamžitě i uvnitř domu)
+      navigator.geolocation.getCurrentPosition(
+        (pos) => updateUserPosition(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, forceCenter),
+        (err) => {
+          if (err.code === 1) {
+            setHint('Povol polohu v nastavení prohlížeče 🔒', true);
+          } else {
+            setHint('Zapni GPS v mobilu a klepni na 🎯', true);
+          }
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+      );
+
+      // 2. Živé sledování pohybu
+      navigator.geolocation.watchPosition(
+        (pos) => updateUserPosition(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy, false),
+        () => {},
+        { enableHighAccuracy: true, timeout: 20000, maximumAge: 5000 }
+      );
+    }
+
+    startTracking(true);
+
+    function locateMe() {
+      if (lastUserLatLng) {
+        map.flyTo(lastUserLatLng, 16, { duration: 0.6 });
+      } else {
+        startTracking(true);
+      }
+    }
+
     function updateProfileUI() {
-      // Aktualizace tlačítka v horní liště
       document.getElementById('headerProfileBtn').innerHTML = getAvatarInnerHtml(userProfile.avatarType, userProfile.avatarValue);
 
-      // Aktualizace markeru uživatele na mapě
       if (userMarker) {
         userMarker.setIcon(createUserMapIcon());
         userMarker.setPopupContent(`<b>${userProfile.name || 'Uživatel'}</b><br/><span style="color:#6b7280;font-size:12px;">Aktuální poloha</span>`);
       }
 
-      // Aktualizace markeru domova na mapě
       if (homeMarker) {
         map.removeLayer(homeMarker);
         homeMarker = null;
@@ -369,43 +436,6 @@
       }
     }
 
-    // Sledování GPS polohy
-    map.on('locationfound', (e) => {
-      lastUserLatLng = e.latlng;
-      const radius = e.accuracy / 2;
-
-      if (!userMarker) {
-        userCircle = L.circle(e.latlng, {
-          radius: radius,
-          color: '#2563eb',
-          fillColor: '#3b82f6',
-          fillOpacity: 0.1,
-          weight: 1
-        }).addTo(map);
-        userMarker = L.marker(e.latlng, { icon: createUserMapIcon() }).addTo(map);
-        userMarker.bindPopup(`<b>${userProfile.name || 'Uživatel'}</b><br/><span style="color:#6b7280;font-size:12px;">Aktuální poloha</span>`);
-      } else {
-        userMarker.setLatLng(e.latlng);
-        userCircle.setLatLng(e.latlng).setRadius(radius);
-      }
-
-      if (firstLocationFix) {
-        map.setView(e.latlng, 15);
-        firstLocationFix = false;
-      }
-    });
-
-    map.locate({ watch: true, enableHighAccuracy: true });
-
-    function locateMe() {
-      if (lastUserLatLng) {
-        map.flyTo(lastUserLatLng, 16, { duration: 0.6 });
-      } else {
-        map.locate({ setView: true, maxZoom: 16, enableHighAccuracy: true });
-      }
-    }
-
-    // Otevření a správa profilu
     function openProfileSheet() {
       tempAvatarType = userProfile.avatarType;
       tempAvatarValue = userProfile.avatarValue;
@@ -430,7 +460,6 @@
       document.getElementById('profileAvatarPreview').innerHTML = emoji;
     }
 
-    // Zmenšení a oříznutí nahrané fotky do kruhového formátu (128x128 px)
     function handleAvatarUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -459,7 +488,7 @@
 
     function setHomeToCurrentGPS() {
       if (!lastUserLatLng) {
-        alert('Čekám na zaměření GPS polohy. Zkus to za vteřinu.');
+        alert('Poloha se ještě zaměřuje. Zkus nejdřív klepnout na 🎯 nebo vyber domov na mapě.');
         return;
       }
       userProfile.home = { lat: lastUserLatLng.lat, lng: lastUserLatLng.lng };
@@ -488,7 +517,6 @@
       closeAll();
     }
 
-    // Úkoly na mapě
     let tasks = JSON.parse(localStorage.getItem('mapTasksV2') || '[]');
     let markers = {};
     let pendingLatLng = null;
@@ -520,7 +548,6 @@
       });
     }
 
-    // Kliknutí na mapu (buď nastavení domova, nebo nový úkol)
     map.on('click', (e) => {
       if (pickingHomeMode) {
         userProfile.home = { lat: e.latlng.lat, lng: e.latlng.lng };
